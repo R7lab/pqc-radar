@@ -7,7 +7,7 @@
 **92.0% (46/50) of the Top 50 tech, AI, crypto, and finance sites already accept post-quantum TLS 1.3 (`X25519MLKEM768`, RFC 10024) — yet only `1/50` (`binance.com`) accepts NSA CNSA 2.0 `SecP384r1MLKEM1024`. Four zero-PQC holdouts remain, including `github.com` on HTTPS (while its SSH `:22` is already PQC).**
 
 - **Live Leaderboard & Domain Prober**: [https://r7lab.github.io/pqc-radar/](https://r7lab.github.io/pqc-radar/)
-- **Direct API / Server**: `https://act-electric-nowhere-pregnancy.trycloudflare.com` (also served at `http://203.236.144.229/`)
+- **Direct API / Server**: `https://pqc.r7ai.xyz` (also served at `http://203.236.144.229/`)
 - **Zero Dependencies**: pure Python 3.12 stdlib RFC 8446 §4.2.8 empty-`key_share` TLS 1.3 `HelloRetryRequest` 5-group prober + SSH-2 `KEXINIT` wire prober.
 - **Honest Limits**: Measures public TLS 1.3 key-exchange groups, leaf certificate algorithm, and SSH `:22` `KEXINIT` only; internal endpoints, private repos, and future WebPKI post-quantum certificates/signatures are outside what an external wire scan can observe.
 
@@ -15,14 +15,14 @@
 
 ## Live Badge
 
-![PQC | openai.com](https://act-electric-nowhere-pregnancy.trycloudflare.com/badge/openai.com.svg)
-![PQC | binance.com](https://act-electric-nowhere-pregnancy.trycloudflare.com/badge/binance.com.svg)
-![PQC | github.com](https://act-electric-nowhere-pregnancy.trycloudflare.com/badge/github.com.svg)
+![PQC | openai.com](https://pqc.r7ai.xyz/badge/openai.com.svg)
+![PQC | binance.com](https://pqc.r7ai.xyz/badge/binance.com.svg)
+![PQC | github.com](https://pqc.r7ai.xyz/badge/github.com.svg)
 
 Embed your domain's live status in any Markdown README:
 
 ```markdown
-![PQC Status](https://act-electric-nowhere-pregnancy.trycloudflare.com/badge/yourdomain.com.svg)
+![PQC Status](https://pqc.r7ai.xyz/badge/yourdomain.com.svg)
 ```
 
 ## 5-Group Post-Quantum TLS 1.3 Matrix (Top 50, `2026-12-24`)

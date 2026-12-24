@@ -7,7 +7,7 @@
 **全球 Top 50 科技 / AI / 加密 / 金融站点中，已有 92.0%（46/50）支持后量子 TLS 1.3（`X25519MLKEM768`，RFC 10024），但仅 `1/50`（`binance.com`）支持 NSA CNSA 2.0 `SecP384r1MLKEM1024`。仅剩 4 家零 PQC 掉队站点——包括 HTTPS 仍为经典 `X25519`、但 SSH 已升级的 `github.com`。**
 
 - **在线红黑榜与域名实时探针**：[https://r7lab.github.io/pqc-radar/](https://r7lab.github.io/pqc-radar/)
-- **API / 徽章服务**：`https://act-electric-nowhere-pregnancy.trycloudflare.com`
+- **API / 徽章服务**：`https://pqc.r7ai.xyz`
 - **零依赖纯 Python 3.12 标准库**：使用 RFC 8446 §4.2.8 空 `key_share` `HelloRetryRequest` 探测 5 组后量子密钥交换及 SSH-2 `KEXINIT`。
 
 ## 5 组后量子 TLS 1.3 矩阵实测（`2026-12-24`）
