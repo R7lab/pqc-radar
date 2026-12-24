@@ -1293,7 +1293,226 @@ def build_parser() -> argparse.ArgumentParser:
     p_host.add_argument("--tls-port", type=int, default=443)
     p_host.add_argument("--ssh-port", type=int, default=22)
     p_host.add_argument("--json", action="store_true", help="Force raw JSON output (default JSON)")
+
+    p_gate = sub.add_parser(
+        "ci-gate",
+        help="CI/CD post-quantum TLS, SSH, cert expiry, and HNDL regression gate",
+    )
+    p_gate.add_argument("--hosts", default="", help="Whitespace/comma/newline-separated host or host:port targets")
+    p_gate.add_argument("--scan-path", type=Path, default=None, help="Optional repo path for static HNDL scan")
+    p_gate.add_argument("--require-https-pqc", action="store_true", default=True, help="Fail if HTTPS lacks hybrid PQC")
+    p_gate.add_argument("--allow-classical-https", action="store_true", help="Do not fail on classical-only HTTPS")
+    p_gate.add_argument("--require-cnsa2", action="store_true", help="Fail if HTTPS lacks SecP384r1MLKEM1024 (0x11ed)")
+    p_gate.add_argument("--fail-on-inversion", action="store_true", help="Fail if host exhibits PROTOCOL_INVERSION")
+    p_gate.add_argument("--check-ssh", action="store_true", help="Probe SSH :22 KEXINIT for each host")
+    p_gate.add_argument("--min-cert-days", type=int, default=7, help="Minimum leaf cert days remaining (0 disables)")
+    p_gate.add_argument("--max-hndl", type=int, default=-1, help="Max HNDL critical findings (-1 disables)")
+    p_gate.add_argument("--github-summary", action="store_true", help="Append markdown report to $GITHUB_STEP_SUMMARY")
+    p_gate.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_gate.add_argument("--out", type=Path, default=None, help="Write report output to file")
     return parser
+
+
+def parse_host_targets(raw: str) -> list[tuple[str, int]]:
+    """Parse whitespace-, comma-, or newline-separated host[:port] targets."""
+    targets: list[tuple[str, int]] = []
+    for token in re.split(r"[\s,;]+", raw.strip()):
+        if not token:
+            continue
+        if ":" in token and not token.startswith("["):
+            host, port_s = token.rsplit(":", 1)
+            port = int(port_s)
+        else:
+            host, port = token, 443
+        targets.append((host.strip(), port))
+    return targets
+
+
+def _extract_supported_pqc_groups(tls_res: dict[str, Any]) -> list[str]:
+    """Return sorted list of supported PQ TLS 1.3 group names from a probe result."""
+    raw_probe = tls_res.get("raw_pqc_probe") or {}
+    if isinstance(raw_probe.get("supported_pqc_groups"), list):
+        return [str(g) for g in raw_probe["supported_pqc_groups"]]
+    pq_map = tls_res.get("pq_groups") or {}
+    if isinstance(pq_map, dict):
+        return [str(name) for name, ok in pq_map.items() if ok]
+    sel = raw_probe.get("selected_group")
+    return [str(sel)] if (sel and tls_res.get("server_supports_pqc_hybrid")) else []
+
+
+def _extract_cert_days_remaining(leaf_cert: dict[str, Any] | None) -> float | None:
+    """Return leaf cert days remaining from explicit field or OpenSSL not_after timestamp."""
+    if not leaf_cert:
+        return None
+    if isinstance(leaf_cert.get("days_remaining"), (int, float)):
+        return float(leaf_cert["days_remaining"])
+    not_after = leaf_cert.get("not_after")
+    if not not_after:
+        return None
+    for fmt in ("%b %d %H:%M:%S %Y %Z", "%b %d %H:%M:%S %Y GMT"):
+        try:
+            dt = datetime.strptime(str(not_after).strip(), fmt)
+            from datetime import timezone
+
+            dt_utc = dt.replace(tzinfo=timezone.utc)
+            now_utc = datetime.now(timezone.utc)
+            return round((dt_utc - now_utc).total_seconds() / 86400.0, 1)
+        except ValueError:
+            continue
+    return None
+
+
+def run_ci_gate(
+    *,
+    hosts: list[str] | str,
+    scan_path: Path | None = None,
+    require_https_pqc: bool = True,
+    require_cnsa2: bool = False,
+    fail_on_inversion: bool = False,
+    check_ssh: bool = False,
+    min_cert_days: int = 7,
+    max_hndl: int = -1,
+    probe_tls_fn: Any = probe_tls_endpoint,
+    probe_ssh_fn: Any = probe_ssh_endpoint,
+) -> dict[str, Any]:
+    """Run CI/CD post-quantum regression gate across hosts and optional repo path."""
+    host_targets = parse_host_targets(hosts) if isinstance(hosts, str) else [
+        (h.rsplit(":", 1)[0], int(h.rsplit(":", 1)[1])) if ":" in h else (h, 443)
+        for h in hosts
+        if h and str(h).strip()
+    ]
+    rows: list[dict[str, Any]] = []
+    failures: list[str] = []
+
+    for host, tls_port in host_targets:
+        label = host if tls_port == 443 else f"{host}:{tls_port}"
+        try:
+            tls_res = probe_tls_fn(host, tls_port)
+        except Exception as exc:  # noqa: BLE001
+            tls_res = {"host": host, "port": tls_port, "error": f"{type(exc).__name__}: {exc}"}
+
+        ssh_res: dict[str, Any] = {}
+        verdict: dict[str, Any] = {}
+        if check_ssh or fail_on_inversion:
+            try:
+                ssh_res = probe_ssh_fn(host, 22)
+            except Exception as exc:  # noqa: BLE001
+                ssh_res = {"host": host, "port": 22, "reachable": False, "error": f"{type(exc).__name__}: {exc}"}
+            verdict = synthesize_host_verdict(tls_res, ssh_res)
+
+        host_failures: list[str] = []
+        if tls_res.get("error"):
+            host_failures.append(f"{label}: TLS probe error ({tls_res['error']})")
+        else:
+            supported_groups = _extract_supported_pqc_groups(tls_res)
+            preferred_group = (tls_res.get("raw_pqc_probe") or {}).get("selected_group") or tls_res.get("server_temp_key") or "-"
+            https_pqc = bool(tls_res.get("server_supports_pqc_hybrid"))
+            posture = tls_res.get("posture") or ("PQC_HYBRID_READY" if https_pqc else "CLASSICAL_ONLY")
+            cert_days = _extract_cert_days_remaining(tls_res.get("leaf_cert"))
+
+            if require_https_pqc and not https_pqc:
+                host_failures.append(f"{label}: HTTPS lacks hybrid PQC key exchange (posture={posture})")
+            if require_cnsa2 and "SecP384r1MLKEM1024" not in supported_groups:
+                host_failures.append(f"{label}: HTTPS lacks CNSA 2.0 SecP384r1MLKEM1024 (0x11ed)")
+            if fail_on_inversion and verdict.get("surface_verdict") == "PROTOCOL_INVERSION":
+                host_failures.append(f"{label}: PROTOCOL_INVERSION ({verdict.get('inversion_note')})")
+            if min_cert_days > 0 and isinstance(cert_days, (int, float)) and cert_days < min_cert_days:
+                host_failures.append(f"{label}: leaf certificate expires in {cert_days}d (< {min_cert_days}d)")
+
+            ssh_status = ssh_res.get("posture") if (check_ssh or fail_on_inversion) and not ssh_res.get("error") else ("unreachable" if (check_ssh or fail_on_inversion) else "skipped")
+            rows.append(
+                {
+                    "host": label,
+                    "https_pqc": https_pqc,
+                    "preferred_group": preferred_group,
+                    "supported_pqc_groups": supported_groups,
+                    "ssh_status": ssh_status,
+                    "surface_verdict": verdict.get("surface_verdict") or ("HTTPS_PQC" if https_pqc else "CLASSICAL"),
+                    "cert_days_remaining": cert_days,
+                    "passed": len(host_failures) == 0,
+                    "failures": host_failures,
+                }
+            )
+            failures.extend(host_failures)
+            continue
+
+        rows.append(
+            {
+                "host": label,
+                "https_pqc": False,
+                "preferred_group": "-",
+                "supported_pqc_groups": [],
+                "ssh_status": ssh_res.get("posture") or ("unreachable" if (check_ssh or fail_on_inversion) else "skipped"),
+                "surface_verdict": "PROBE_ERROR",
+                "cert_days_remaining": None,
+                "passed": False,
+                "failures": host_failures,
+            }
+        )
+        failures.extend(host_failures)
+
+    repo_scan: dict[str, Any] | None = None
+    if scan_path is not None:
+        summary = scan_repository(scan_path)
+        hndl = int(summary.get("hndl_critical_findings", 0))
+        repo_passed = (max_hndl < 0) or (hndl <= max_hndl)
+        repo_scan = {
+            "path": str(scan_path),
+            "readiness_grade": summary.get("readiness_grade"),
+            "hndl_critical_findings": hndl,
+            "max_hndl": max_hndl,
+            "passed": repo_passed,
+        }
+        if not repo_passed:
+            failures.append(f"repo({scan_path}): {hndl} HNDL critical findings (> max_hndl={max_hndl})")
+
+    return {
+        "passed": len(failures) == 0,
+        "hosts": rows,
+        "repo_scan": repo_scan,
+        "failures": failures,
+    }
+
+
+def format_ci_gate_markdown(result: dict[str, Any]) -> str:
+    """Format a CI gate result dict as concise GitHub-flavored Markdown."""
+    status = "PASS" if result.get("passed") else "FAIL"
+    icon = "✅" if result.get("passed") else "❌"
+    lines = [f"## {icon} PQC-Radar CI Gate: **{status}**", ""]
+    rows = result.get("hosts") or []
+    if rows:
+        lines.extend(
+            [
+                "| Host | HTTPS PQC | Preferred Group | All PQ Groups | SSH :22 | Cert Days | Gate |",
+                "|---|---:|---|---|---|---:|---:|",
+            ]
+        )
+        for r in rows:
+            pqc_txt = "YES" if r["https_pqc"] else "NO"
+            groups_txt = ", ".join(r["supported_pqc_groups"]) if r["supported_pqc_groups"] else "-"
+            days_txt = f"{r['cert_days_remaining']:.0f}d" if isinstance(r.get("cert_days_remaining"), (int, float)) else "-"
+            gate_txt = "PASS" if r["passed"] else "FAIL"
+            lines.append(
+                f"| `{r['host']}` | {pqc_txt} | `{r['preferred_group']}` | {groups_txt} | `{r['ssh_status']}` | {days_txt} | **{gate_txt}** |"
+            )
+        lines.append("")
+
+    repo_scan = result.get("repo_scan")
+    if repo_scan:
+        lines.append(
+            f"- **Static Repo Scan** (`{repo_scan['path']}`): Grade `{repo_scan['readiness_grade']}` | "
+            f"HNDL Critical: `{repo_scan['hndl_critical_findings']}` (threshold: `{repo_scan['max_hndl']}`) -> "
+            f"**{'PASS' if repo_scan['passed'] else 'FAIL'}**"
+        )
+        lines.append("")
+
+    failures = result.get("failures") or []
+    if failures:
+        lines.append("### Failures")
+        for f in failures:
+            lines.append(f"- {f}")
+        lines.append("")
+    return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1417,6 +1636,31 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
         return 0
+
+    if args.command == "ci-gate":
+        require_https_pqc = False if args.allow_classical_https else bool(args.require_https_pqc)
+        result = run_ci_gate(
+            hosts=args.hosts,
+            scan_path=args.scan_path,
+            require_https_pqc=require_https_pqc,
+            require_cnsa2=args.require_cnsa2,
+            fail_on_inversion=args.fail_on_inversion,
+            check_ssh=args.check_ssh,
+            min_cert_days=args.min_cert_days,
+            max_hndl=args.max_hndl,
+        )
+        md_text = format_ci_gate_markdown(result)
+        out_text = json.dumps(result, indent=2, ensure_ascii=False) if args.json else md_text
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(out_text + "\n", encoding="utf-8")
+        print(out_text)
+        if args.github_summary:
+            summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+            if summary_path:
+                with Path(summary_path).open("a", encoding="utf-8") as sf:
+                    sf.write(md_text + "\n")
+        return 0 if result["passed"] else 1
 
     return 1
 

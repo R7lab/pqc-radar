@@ -1,0 +1,30 @@
+name: PQC-Radar CI Gate
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+
+jobs:
+  test-and-dogfood:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Dogfood PQC-Radar CI Gate on live domains
+        uses: ./
+        with:
+          hosts: "pqc.r7ai.xyz r7ai.xyz cloudflare.com"
+          require-https-pqc: "true"
+          fail-on-inversion: "true"
+          min-cert-days: "14"

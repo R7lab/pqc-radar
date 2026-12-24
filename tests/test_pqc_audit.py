@@ -248,6 +248,98 @@ class PqcAuditTests(unittest.TestCase):
         )
         self.assertEqual(v_classic["surface_verdict"], "CLASSICAL_EXPOSED")
 
+    def test_parse_host_targets(self) -> None:
+        self.assertEqual(
+            pqc_audit.parse_host_targets("a.example, b.example:8443\nc.example; d.example"),
+            [("a.example", 443), ("b.example", 8443), ("c.example", 443), ("d.example", 443)],
+        )
+
+    def test_run_ci_gate_pass_and_failures(self) -> None:
+        def _ok_tls(host: str, port: int = 443) -> dict:
+            return {
+                "host": host,
+                "port": port,
+                "server_supports_pqc_hybrid": True,
+                "posture": "PQC_HYBRID_READY",
+                "raw_pqc_probe": {"selected_group": "X25519MLKEM768"},
+                "pq_groups": {"X25519MLKEM768": True, "SecP384r1MLKEM1024": False},
+                "leaf_cert": {"days_remaining": 45},
+            }
+
+        def _classic_tls(host: str, port: int = 443) -> dict:
+            return {
+                "host": host,
+                "port": port,
+                "server_supports_pqc_hybrid": False,
+                "posture": "CLASSICAL_ONLY",
+                "raw_pqc_probe": {"selected_group": "X25519"},
+                "pq_groups": {"X25519MLKEM768": False},
+                "leaf_cert": {"days_remaining": 3},
+            }
+
+        res_ok = pqc_audit.run_ci_gate(
+            hosts="pqc.example",
+            require_https_pqc=True,
+            fail_on_inversion=True,
+            min_cert_days=14,
+            probe_tls_fn=_ok_tls,
+            probe_ssh_fn=lambda h, p=22: {"posture": "SSH_MLKEM_HYBRID_READY"},
+        )
+        self.assertTrue(res_ok["passed"])
+        self.assertEqual(res_ok["failures"], [])
+        self.assertEqual(res_ok["hosts"][0]["surface_verdict"], "DUAL_PQC_READY")
+
+        # Require CNSA 2.0 fails when only 0x11ec is supported
+        res_cnsa = pqc_audit.run_ci_gate(
+            hosts="pqc.example",
+            require_cnsa2=True,
+            probe_tls_fn=_ok_tls,
+        )
+        self.assertFalse(res_cnsa["passed"])
+        self.assertTrue(any("CNSA 2.0" in f for f in res_cnsa["failures"]))
+
+        # Classical HTTPS + PROTOCOL_INVERSION + low cert days all trigger
+        res_fail = pqc_audit.run_ci_gate(
+            hosts="github.example",
+            require_https_pqc=True,
+            fail_on_inversion=True,
+            min_cert_days=7,
+            probe_tls_fn=_classic_tls,
+            probe_ssh_fn=lambda h, p=22: {"posture": "SSH_MLKEM_HYBRID_READY"},
+        )
+        self.assertFalse(res_fail["passed"])
+        joined = "\n".join(res_fail["failures"])
+        self.assertIn("lacks hybrid PQC", joined)
+        self.assertIn("PROTOCOL_INVERSION", joined)
+        self.assertIn("expires in 3.0d", joined)
+
+    def test_run_ci_gate_repo_max_hndl_and_github_summary(self) -> None:
+        import os
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            root.mkdir()
+            (root / "app.py").write_text("kex = 'X25519'\n", encoding="utf-8")
+            summary_file = Path(tmp) / "step_summary.md"
+
+            with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary_file)}):
+                rc = pqc_audit.main(
+                    [
+                        "ci-gate",
+                        "--scan-path",
+                        str(root),
+                        "--max-hndl",
+                        "0",
+                        "--github-summary",
+                    ]
+                )
+            self.assertEqual(rc, 1)
+            self.assertTrue(summary_file.exists())
+            content = summary_file.read_text(encoding="utf-8")
+            self.assertIn("PQC-Radar CI Gate: **FAIL**", content)
+            self.assertIn("HNDL critical findings", content)
+
 
 if __name__ == "__main__":
     unittest.main()

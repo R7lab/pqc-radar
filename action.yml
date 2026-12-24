@@ -1,0 +1,90 @@
+name: "PQC-Radar Post-Quantum TLS & Code Gate"
+description: "Zero-dependency RFC 8446 5-group Post-Quantum TLS 1.3 (ML-KEM / RFC 10024), SSH KEXINIT, and HNDL code regression gate."
+author: "R7lab"
+branding:
+  icon: "shield"
+  color: "green"
+
+inputs:
+  hosts:
+    description: "Whitespace-, comma-, or newline-separated host[:port] targets to probe."
+    required: false
+    default: ""
+  scan-path:
+    description: "Optional repository path to run static HNDL crypto exposure scan."
+    required: false
+    default: ""
+  require-https-pqc:
+    description: "Fail if any target host lacks hybrid post-quantum TLS 1.3 key exchange."
+    required: false
+    default: "true"
+  require-cnsa2:
+    description: "Fail if any target host lacks NSA CNSA 2.0 SecP384r1MLKEM1024 (0x11ed)."
+    required: false
+    default: "false"
+  fail-on-inversion:
+    description: "Fail if a host exhibits PROTOCOL_INVERSION (e.g. PQC SSH with classical HTTPS)."
+    required: false
+    default: "false"
+  check-ssh:
+    description: "Probe SSH :22 KEXINIT for each target host."
+    required: false
+    default: "false"
+  min-cert-days:
+    description: "Minimum leaf TLS certificate days remaining (0 disables)."
+    required: false
+    default: "14"
+  max-hndl:
+    description: "Maximum allowed HNDL critical findings when scan-path is set (-1 disables)."
+    required: false
+    default: "-1"
+
+outputs:
+  passed:
+    description: "Whether the PQC-Radar gate passed ('true' or 'false')."
+    value: ${{ steps.gate.outputs.passed }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run PQC-Radar CI Gate
+      id: gate
+      shell: bash
+      env:
+        INPUT_HOSTS: ${{ inputs.hosts }}
+        INPUT_SCAN_PATH: ${{ inputs.scan-path }}
+        INPUT_REQUIRE_HTTPS_PQC: ${{ inputs.require-https-pqc }}
+        INPUT_REQUIRE_CNSA2: ${{ inputs.require-cnsa2 }}
+        INPUT_FAIL_ON_INVERSION: ${{ inputs.fail-on-inversion }}
+        INPUT_CHECK_SSH: ${{ inputs.check-ssh }}
+        INPUT_MIN_CERT_DAYS: ${{ inputs.min-cert-days }}
+        INPUT_MAX_HNDL: ${{ inputs.max-hndl }}
+      run: |
+        ARGS=(ci-gate --github-summary --min-cert-days "${INPUT_MIN_CERT_DAYS}" --max-hndl "${INPUT_MAX_HNDL}")
+        if [ -n "${INPUT_HOSTS}" ]; then
+          ARGS+=(--hosts "${INPUT_HOSTS}")
+        fi
+        if [ -n "${INPUT_SCAN_PATH}" ]; then
+          ARGS+=(--scan-path "${INPUT_SCAN_PATH}")
+        fi
+        if [ "${INPUT_REQUIRE_HTTPS_PQC}" = "true" ]; then
+          ARGS+=(--require-https-pqc)
+        else
+          ARGS+=(--allow-classical-https)
+        fi
+        if [ "${INPUT_REQUIRE_CNSA2}" = "true" ]; then
+          ARGS+=(--require-cnsa2)
+        fi
+        if [ "${INPUT_FAIL_ON_INVERSION}" = "true" ]; then
+          ARGS+=(--fail-on-inversion)
+        fi
+        if [ "${INPUT_CHECK_SSH}" = "true" ]; then
+          ARGS+=(--check-ssh)
+        fi
+
+        if python3 "${{ github.action_path }}/pqc_audit.py" "${ARGS[@]}"; then
+          echo "passed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "passed=false" >> "$GITHUB_OUTPUT"
+          exit 1
+        fi

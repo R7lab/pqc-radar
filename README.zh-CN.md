@@ -30,6 +30,20 @@
 ```bash
 python3 pqc_audit.py audit-host microsoft.com
 python3 pqc_audit.py scan /path/to/repo
+python3 pqc_audit.py ci-gate --hosts "pqc.r7ai.xyz yourdomain.com" --require-https-pqc --fail-on-inversion
+```
+
+## CI/CD 后量子防退化门禁（GitHub Action）
+
+每周自动巡检线上域名，防止 TLS 升级或网关变更意外回退到经典 `X25519` 或证书临期：
+
+```yaml
+- uses: R7lab/pqc-radar@v1
+  with:
+    hosts: "yourdomain.com api.yourdomain.com"
+    require-https-pqc: "true"
+    fail-on-inversion: "true"
+    min-cert-days: "14"
 ```
 
 MIT License — © 2026 R7lab

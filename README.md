@@ -26,6 +26,21 @@ Embed your domain's live status in any Markdown README:
 ![PQC Status](https://pqc.r7ai.xyz/badge/yourdomain.com.svg)
 ```
 
+## CI/CD Regression Gate (GitHub Action)
+
+Keep your production domains from silently regressing back to classical TLS 1.3 (`X25519`) or expiring early by adding a weekly GitHub Actions check:
+
+```yaml
+- uses: R7lab/pqc-radar@v1
+  with:
+    hosts: "yourdomain.com api.yourdomain.com"
+    require-https-pqc: "true"
+    fail-on-inversion: "true"
+    min-cert-days: "14"
+```
+
+Supports optional `require-cnsa2: "true"` (NSA CNSA 2.0 `0x11ed`), `check-ssh: "true"`, and static repo scanning (`scan-path` + `max-hndl`), and writes a Markdown summary table straight to `$GITHUB_STEP_SUMMARY`.
+
 ## 5-Group Post-Quantum TLS 1.3 Matrix (Top 50, `2026-12-24`)
 
 | TLS 1.3 Group | Codepoint | Supported | Notable Findings |
