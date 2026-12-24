@@ -372,7 +372,8 @@ def create_server(
                 for k, v in extra_headers.items():
                     self.send_header(k, v)
             self.end_headers()
-            self.wfile.write(body)
+            if not getattr(self, "_is_head", False):
+                self.wfile.write(body)
 
         def _send_json(self, status: int, payload: Any, cache_control: str = "no-store") -> None:
             body = (json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8")
@@ -385,6 +386,13 @@ def create_server(
 
         def do_OPTIONS(self) -> None:  # noqa: N802
             self._send_bytes(HTTPStatus.NO_CONTENT, b"", "text/plain")
+
+        def do_HEAD(self) -> None:  # noqa: N802
+            self._is_head = True
+            try:
+                self.do_GET()
+            finally:
+                self._is_head = False
 
         def _probe_with_cache(self, clean_host: str, client_ip: str) -> tuple[dict[str, Any], bool]:
             cached = cache.get(clean_host)
@@ -416,7 +424,8 @@ def create_server(
                 if not web_index.exists():
                     self._send_json(HTTPStatus.NOT_FOUND, {"error": "UI bundle missing"})
                     return
-                telemetry.record(client_ip, "pageview", referrer=referer)
+                if not getattr(self, "_is_head", False):
+                    telemetry.record(client_ip, "pageview", referrer=referer)
                 html = web_index.read_bytes()
                 self._send_bytes(
                     HTTPStatus.OK,
@@ -424,6 +433,21 @@ def create_server(
                     "text/html; charset=utf-8",
                     cors=False,
                     extra_headers={"Cache-Control": "public, max-age=60"},
+                )
+                return
+
+            if path == "/social-card.svg":
+                card_path = ROOT / "docs" / "social-card.svg"
+                if not card_path.exists():
+                    card_path = ROOT / "web" / "social-card.svg"
+                if not card_path.exists():
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "Social card missing"})
+                    return
+                self._send_bytes(
+                    HTTPStatus.OK,
+                    card_path.read_bytes(),
+                    "image/svg+xml; charset=utf-8",
+                    extra_headers={"Cache-Control": "public, max-age=3600"},
                 )
                 return
 

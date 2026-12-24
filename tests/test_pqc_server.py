@@ -120,6 +120,11 @@ class PqcServerTests(unittest.TestCase):
             t.start()
             try:
                 base = f"http://127.0.0.1:{port}"
+                req_head = urllib.request.Request(f"{base}/healthz", method="HEAD")
+                with urllib.request.urlopen(req_head, timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    self.assertEqual(r.read(), b"")
+
                 with urllib.request.urlopen(f"{base}/healthz", timeout=5) as r:
                     self.assertEqual(r.status, 200)
                     self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "*")
