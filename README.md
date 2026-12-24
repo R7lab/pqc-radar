@@ -6,7 +6,8 @@
 
 - **Live Leaderboard & Domain Prober**: [https://r7lab.github.io/pqc-radar/](https://r7lab.github.io/pqc-radar/)
 - **Direct API / Server**: `https://act-electric-nowhere-pregnancy.trycloudflare.com` (also served at `http://203.236.144.229/`)
-- **Zero Dependencies**: pure Python 3.12 stdlib raw TLS 1.3 `ClientHello` + SSH-2 `KEXINIT` wire prober.
+- **Zero Dependencies**: pure Python 3.12 stdlib raw TLS 1.3 `ClientHello` (`X25519MLKEM768`, **RFC 10024**) + SSH-2 `KEXINIT` wire prober.
+- **Honest Limits**: Measures the public TLS 1.3 key-exchange group, leaf certificate algorithm, and SSH `:22` `KEXINIT` only; internal endpoints, private repos, and future WebPKI post-quantum certificates/signatures are outside what an external wire scan can observe.
 
 ## Live Badge
 

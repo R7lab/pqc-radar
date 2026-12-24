@@ -407,6 +407,10 @@ def create_server(
                 self._send_json(HTTPStatus.OK, {"ok": True, "ts": utc_iso()})
                 return
 
+            if path == "/favicon.ico":
+                self._send_bytes(HTTPStatus.NO_CONTENT, b"", "image/x-icon", cors=False, extra_headers={"Cache-Control": "public, max-age=86400"})
+                return
+
             if path == "/" or path == "/index.html":
                 if not web_index.exists():
                     self._send_json(HTTPStatus.NOT_FOUND, {"error": "UI bundle missing"})
