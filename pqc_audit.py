@@ -480,11 +480,23 @@ def scan_repository(root: Path, include_tests: bool = False) -> dict[str, Any]:
 
 TLS_GROUP_NAMES = {
     0x11EC: "X25519MLKEM768",
+    0x11EB: "SecP256r1MLKEM768",
+    0x11ED: "SecP384r1MLKEM1024",
+    0x0201: "MLKEM768",
+    0x0202: "MLKEM1024",
     0x6399: "X25519Kyber768Draft00",
     0x001D: "X25519",
     0x0017: "secp256r1 (P-256)",
     0x0018: "secp384r1 (P-384)",
 }
+TLS_PQ_GROUP_IDS = frozenset({0x11EC, 0x11EB, 0x11ED, 0x0201, 0x0202, 0x6399})
+PQ_MATRIX_GROUPS = [
+    (0x11EC, "X25519MLKEM768"),
+    (0x11EB, "SecP256r1MLKEM768"),
+    (0x11ED, "SecP384r1MLKEM1024"),
+    (0x0201, "MLKEM768"),
+    (0x0202, "MLKEM1024"),
+]
 TLS_HRR_RANDOM = bytes.fromhex(
     "cf21ad74e59a6111be1d8c021e65b891c2a211167abb8c5e079e09e2c8a8339c"
 )
@@ -516,34 +528,25 @@ def parse_tls_alert(payload: bytes) -> dict[str, Any]:
     }
 
 
-def build_tls13_pqc_client_hello(host: str) -> bytes:
-    """Build a raw TLS 1.3 ClientHello offering X25519MLKEM768, KyberDraft00, X25519, and P-256."""
+def build_tls13_pqc_client_hello(host: str, groups: list[int] | None = None) -> bytes:
+    """Build an RFC 8446 §4.2.8 empty-key_share TLS 1.3 ClientHello for HRR group probing."""
     sni_bytes = host.encode("ascii")
     sni_ext = (
         struct.pack(">HHHBH", 0x0000, len(sni_bytes) + 5, len(sni_bytes) + 3, 0, len(sni_bytes))
         + sni_bytes
     )
     sv_ext = struct.pack(">HHBH", 0x002B, 3, 2, 0x0304)
-    groups = [0x11EC, 0x6399, 0x001D, 0x0017]
-    groups_body = struct.pack(">H", len(groups) * 2) + b"".join(
-        struct.pack(">H", g) for g in groups
+    offer_groups = groups or [0x11EC, 0x11EB, 0x11ED, 0x0202, 0x0201, 0x6399, 0x001D, 0x0017]
+    groups_body = struct.pack(">H", len(offer_groups) * 2) + b"".join(
+        struct.pack(">H", g) for g in offer_groups
     )
     sg_ext = struct.pack(">HH", 0x000A, len(groups_body)) + groups_body
     sigs = [0x0403, 0x0804, 0x0401, 0x0503, 0x0807]
     sigs_body = struct.pack(">H", len(sigs) * 2) + b"".join(struct.pack(">H", s) for s in sigs)
     sa_ext = struct.pack(">HH", 0x000D, len(sigs_body)) + sigs_body
 
-    # 1184-byte zeroed ML-KEM-768 ek (all 12-bit coeffs=0 < 3329) + 32-byte X25519 key
-    pqc_pub = b"\x00" * 1184 + os.urandom(32)
-    x25519_pub = os.urandom(32)
-    shares = (
-        struct.pack(">HH", 0x11EC, len(pqc_pub))
-        + pqc_pub
-        + struct.pack(">HH", 0x001D, len(x25519_pub))
-        + x25519_pub
-    )
-    ks_body = struct.pack(">H", len(shares)) + shares
-    ks_ext = struct.pack(">HH", 0x0033, len(ks_body)) + ks_body
+    # Empty client_shares vector triggers HelloRetryRequest without sending synthetic zero keys.
+    ks_ext = struct.pack(">HHH", 0x0033, 2, 0)
 
     exts = sni_ext + sv_ext + sg_ext + sa_ext + ks_ext
     body = (
@@ -596,13 +599,15 @@ def parse_tls_server_hello(record_payload: bytes) -> dict[str, Any]:
         "cipher_id": f"0x{cipher_id:04x}",
         "selected_group_id": f"0x{selected_group_id:04x}" if selected_group_id is not None else None,
         "selected_group": group_name,
-        "server_supports_pqc_hybrid": selected_group_id in (0x11EC, 0x6399),
+        "server_supports_pqc_hybrid": selected_group_id in TLS_PQ_GROUP_IDS,
     }
 
 
-def _probe_raw_tls13_pqc(host: str, port: int, timeout: float) -> dict[str, Any]:
-    """Send a raw TLS 1.3 ClientHello with X25519MLKEM768 and parse ServerHello."""
-    ch = build_tls13_pqc_client_hello(host)
+def _probe_raw_tls13_pqc(
+    host: str, port: int, timeout: float, groups: list[int] | None = None
+) -> dict[str, Any]:
+    """Send an RFC 8446 empty-key_share TLS 1.3 ClientHello and parse ServerHello/HRR."""
+    ch = build_tls13_pqc_client_hello(host, groups=groups)
     with socket.create_connection((host, port), timeout=timeout) as sock:
         sock.settimeout(timeout)
         sock.sendall(ch)
@@ -701,6 +706,19 @@ def _extract_x509_from_sclient(sclient_stdout: str, timeout: float = 3.0) -> dic
         return None
 
 
+def probe_tls_pq_matrix(host: str, port: int = 443, timeout: float = 2.5) -> dict[str, bool]:
+    """Probe acceptance of each standard PQ TLS 1.3 group individually (sequential to avoid burst limits)."""
+    out: dict[str, bool] = {}
+    for gid, name in PQ_MATRIX_GROUPS:
+        hex_id = f"0x{gid:04x}"
+        try:
+            res = _probe_raw_tls13_pqc(host, port, timeout, groups=[gid])
+            out[name] = res.get("selected_group_id") == hex_id
+        except OSError:
+            out[name] = False
+    return out
+
+
 def probe_tls_endpoint(host: str, port: int = 443, timeout: float = 6.0) -> dict[str, Any]:
     """Probe a live TLS endpoint for server-side PQC hybrid support, client stack, and leaf cert agility."""
     result: dict[str, Any] = {
@@ -715,6 +733,11 @@ def probe_tls_endpoint(host: str, port: int = 443, timeout: float = 6.0) -> dict
         result["server_supports_pqc_hybrid"] = bool(raw_probe.get("server_supports_pqc_hybrid"))
     except OSError as exc:
         result["raw_pqc_probe"] = {"error": str(exc)}
+
+    pq_groups = probe_tls_pq_matrix(host, port, timeout=min(timeout, 2.5))
+    result["pq_groups"] = pq_groups
+    if any(pq_groups.values()):
+        result["server_supports_pqc_hybrid"] = True
 
     try:
         proc = subprocess.run(

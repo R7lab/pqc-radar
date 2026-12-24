@@ -88,24 +88,34 @@ class PqcAuditTests(unittest.TestCase):
             self.assertIn("prime256v1", findings[0].match)
 
     def test_tls13_client_hello_and_server_hello_parser(self) -> None:
-        ch = pqc_audit.build_tls13_pqc_client_hello("example.com")
+        ch = pqc_audit.build_tls13_pqc_client_hello("example.com", groups=[0x11EB])
         self.assertEqual(ch[0], 22)
         self.assertIn(b"example.com", ch)
-        # Construct synthetic TLS ServerHello selecting 0x11EC (X25519MLKEM768)
-        key_share_ext = struct.pack(">HHHH", 0x0033, 4, 0x11EC, 0)
-        body = (
-            struct.pack(">H", 0x0303)
-            + (b"\x11" * 32)
-            + struct.pack(">B", 0)
-            + struct.pack(">HB", 0x1301, 0)
-            + struct.pack(">H", len(key_share_ext))
-            + key_share_ext
-        )
-        sh = struct.pack(">B", 2) + len(body).to_bytes(3, "big") + body
-        parsed = pqc_audit.parse_tls_server_hello(sh)
-        self.assertTrue(parsed["server_supports_pqc_hybrid"])
-        self.assertEqual(parsed["selected_group"], "X25519MLKEM768")
-        self.assertFalse(parsed["is_hello_retry_request"])
+        # RFC 8446 empty client_shares vector: ext 0x0033, ext_len 0x0002, vec_len 0x0000
+        self.assertIn(b"\x00\x33\x00\x02\x00\x00", ch)
+
+        def _synth_sh(group_id: int) -> bytes:
+            key_share_ext = struct.pack(">HHHH", 0x0033, 4, group_id, 0)
+            body = (
+                struct.pack(">H", 0x0303)
+                + (b"\x11" * 32)
+                + struct.pack(">B", 0)
+                + struct.pack(">HB", 0x1301, 0)
+                + struct.pack(">H", len(key_share_ext))
+                + key_share_ext
+            )
+            return struct.pack(">B", 2) + len(body).to_bytes(3, "big") + body
+
+        for gid, expected_name in (
+            (0x11EC, "X25519MLKEM768"),
+            (0x11EB, "SecP256r1MLKEM768"),
+            (0x11ED, "SecP384r1MLKEM1024"),
+            (0x0202, "MLKEM1024"),
+        ):
+            parsed = pqc_audit.parse_tls_server_hello(_synth_sh(gid))
+            self.assertTrue(parsed["server_supports_pqc_hybrid"])
+            self.assertEqual(parsed["selected_group"], expected_name)
+            self.assertFalse(parsed["is_hello_retry_request"])
 
     def test_tls_alert_and_posture_classification(self) -> None:
         alert = pqc_audit.parse_tls_alert(bytes([2, 40]))

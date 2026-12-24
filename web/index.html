@@ -359,6 +359,7 @@
       </div>
     </div>
 
+    <div id="matrixBar" class="holdouts" style="display:none;border-color:rgba(56,189,248,0.35);"></div>
     <div id="diffBanner" class="diff-banner"></div>
     <div id="holdoutBox" class="holdouts" style="display:none;"></div>
 
@@ -457,10 +458,15 @@
           : '<span class="muted">closed</span>';
         const cert = (r.https && r.https.leaf_cert) || {};
         const certTxt = cert.curve ? `${cert.curve}` : (cert.pubkey_alg || "—");
+        const pqg = (r.https && r.https.pq_groups) || {};
+        const extraGroups = Object.entries(pqg)
+          .filter(([name, ok]) => ok && name !== groupName)
+          .map(([name]) => `<span class="pill pill-gray" style="font-size:10px;padding:1px 5px;margin-left:4px;">+${esc(name)}</span>`)
+          .join("");
         return `<tr>
           <td class="mono"><strong>${esc(r.host)}</strong></td>
           <td class="muted">${esc(r.category || "")}</td>
-          <td class="mono"><span class="muted">${esc(groupId)}</span> ${esc(groupName)}</td>
+          <td class="mono"><span class="muted">${esc(groupId)}</span> ${esc(groupName)}${extraGroups}</td>
           <td class="mono">${sshTxt}</td>
           <td class="mono muted">${esc(certTxt)}</td>
           <td>${statusPill(r)}</td>
@@ -481,11 +487,19 @@
       document.getElementById("headline").textContent =
         `${pct}% of Top ${reach} Sites Already Upgraded to Post-Quantum TLS — ${holdouts.length} Holdouts Remain`;
       document.getElementById("kpiRate").textContent = `${pct}%`;
-      document.getElementById("kpiCount").textContent = `${ready} / ${reach} negotiated 0x11ec`;
+      document.getElementById("kpiCount").textContent = `${ready} / ${reach} accept PQ KEM`;
       document.getElementById("kpiHoldouts").textContent = `${holdouts.length}`;
       document.getElementById("kpiInversions").textContent = `${inv.length}`;
       document.getElementById("progressBar").style.width = `${pct}%`;
       document.getElementById("metaStamp").textContent = `Captured: ${data.captured_at || "—"}`;
+
+      const mBar = document.getElementById("matrixBar");
+      const ms = data.pq_matrix_summary || null;
+      if (ms && Object.keys(ms).length) {
+        mBar.style.display = "block";
+        mBar.innerHTML = `<strong style="color:var(--blue);">5-Group PQ Matrix (RFC 8446 HRR):</strong> ` +
+          Object.entries(ms).map(([k, v]) => `<code>${esc(k)}</code>: <strong>${esc(v)}/${reach}</strong>`).join(" · ");
+      }
 
       const hBox = document.getElementById("holdoutBox");
       if (holdouts.length) {
@@ -561,6 +575,10 @@
         const statusWord = v.https_pqc_ready ? "PQC READY (X25519MLKEM768)" : "still on classical X25519";
         const tweetText = encodeURIComponent(`Just wire-probed ${h} on PQC-Radar: ${statusWord}. Check your domain: ${badgeBase}`);
 
+        const pqg = (data.https && data.https.pq_groups) || {};
+        const pqChips = Object.entries(pqg).map(([name, ok]) =>
+          `<span class="pill ${ok ? "pill-green" : "pill-gray"}" style="font-size:10px;">${ok ? "✓" : "✗"} ${esc(name)}</span>`
+        ).join(" ");
         box.innerHTML = `
           <div class="probe-head">
             <div>
@@ -574,10 +592,11 @@
             </div>
           </div>
           <div class="mono" style="font-size:13px;color:#c9d1d9;">
-            HTTPS: <strong>${esc(probe.selected_group_id || "—")} ${esc(probe.selected_group || (data.https && data.https.error) || "—")}</strong>
+            Preferred HTTPS: <strong>${esc(probe.selected_group_id || "—")} ${esc(probe.selected_group || (data.https && data.https.error) || "—")}</strong>
             &nbsp;|&nbsp; SSH: <strong>${v.ssh_reachable ? (v.ssh_pqc_ready ? "PQC KEX" : "CLASSICAL") : "closed"}</strong>
             ${v.inversion_note ? `<div style="color:var(--amber);margin-top:6px;">${esc(v.inversion_note)}</div>` : ""}
           </div>
+          ${pqChips ? `<div class="badge-row">${pqChips}</div>` : ""}
           <div class="badge-row">
             <img src="${esc(badgeUrl)}" alt="PQC badge for ${esc(h)}" height="24" />
             <code class="muted" style="font-size:11px;">${esc(mdBadge)}</code>

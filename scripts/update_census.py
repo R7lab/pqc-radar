@@ -107,6 +107,11 @@ def main() -> int:
         )
         return 1
 
+    pq_matrix_summary = {
+        name: sum(1 for r in ordered if (r.get("https", {}).get("pq_groups") or {}).get(name))
+        for _, name in pqc_audit.PQ_MATRIX_GROUPS
+    }
+
     payload = {
         "captured_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "baseline_date": ref_data.get("baseline_date") or ref_data.get("captured_at"),
@@ -118,6 +123,7 @@ def main() -> int:
             "ssh_reachable": total_ssh_ok,
             "ssh_pqc_count": total_ssh_pqc,
         },
+        "pq_matrix_summary": pq_matrix_summary,
         "categories": summary,
         "protocol_inversions": inversions,
         "changes_since_baseline": changes,
