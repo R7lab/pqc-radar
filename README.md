@@ -11,6 +11,8 @@
 - **Zero Dependencies**: pure Python 3.12 stdlib RFC 8446 §4.2.8 empty-`key_share` TLS 1.3 `HelloRetryRequest` 5-group prober + SSH-2 `KEXINIT` wire prober.
 - **Honest Limits**: Measures public TLS 1.3 key-exchange groups, leaf certificate algorithm, and SSH `:22` `KEXINIT` only; internal endpoints, private repos, and future WebPKI post-quantum certificates/signatures are outside what an external wire scan can observe.
 
+- **40-Endpoint API / Registry Audit (Dec 24)**: [docs/api-infra-audit.md](docs/api-infra-audit.md) (`10/10` AI APIs PQC; GitHub core APIs `api.github.com`, `codeload.github.com`, `ghcr.io` & `api.etherscan.io` remain classical `X25519`; `www.okx.com` passes `0x11ec`; `registry-1.docker.io` adds CNSA 2.0 `0x11ed`).
+
 ## Live Badge
 
 ![PQC | openai.com](https://act-electric-nowhere-pregnancy.trycloudflare.com/badge/openai.com.svg)

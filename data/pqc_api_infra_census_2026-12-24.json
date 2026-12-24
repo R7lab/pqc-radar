@@ -1,0 +1,2220 @@
+{
+  "total_ok": 40,
+  "total_pq": 36,
+  "holdouts": [
+    "api.etherscan.io",
+    "api.github.com",
+    "codeload.github.com",
+    "ghcr.io"
+  ],
+  "cnsa_2_0": [
+    "registry-1.docker.io"
+  ],
+  "hosts": [
+    {
+      "host": "api.anthropic.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.anthropic.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA256",
+          "not_before": "Nov 19 18:50:10 2026 GMT",
+          "not_after": "Feb 17 19:49:15 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.anthropic.com",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "AI APIs"
+    },
+    {
+      "host": "api.cohere.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.cohere.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Nov 18 09:58:24 2026 GMT",
+          "not_after": "Feb 16 09:58:23 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.cohere.com",
+        "port": 22,
+        "reachable": false,
+        "error": "TimeoutError: timed out"
+      },
+      "category": "AI APIs"
+    },
+    {
+      "host": "api.mistral.ai",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.mistral.ai",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA384",
+          "not_before": "Dec 19 09:09:43 2026 GMT",
+          "not_after": "Feb 17 08:09:33 2027 GMT",
+          "validity_days": 60.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.mistral.ai",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "AI APIs"
+    },
+    {
+      "host": "api.groq.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.groq.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA256",
+          "not_before": "Nov  4 09:52:01 2026 GMT",
+          "not_after": "Feb  2 10:51:57 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.groq.com",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "AI APIs"
+    },
+    {
+      "host": "api.openai.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.openai.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA256",
+          "not_before": "Nov  3 03:44:41 2026 GMT",
+          "not_after": "Feb  1 04:43:49 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.openai.com",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "AI APIs"
+    },
+    {
+      "host": "api.x.ai",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.x.ai",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA256",
+          "not_before": "Dec 12 09:39:31 2026 GMT",
+          "not_after": "Feb 10 08:38:22 2027 GMT",
+          "validity_days": 60.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.x.ai",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "AI APIs"
+    },
+    {
+      "host": "openrouter.ai",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "openrouter.ai",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA256",
+          "not_before": "Dec 15 05:34:14 2026 GMT",
+          "not_after": "Feb 13 04:32:05 2027 GMT",
+          "validity_days": 60.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "openrouter.ai",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "AI APIs"
+    },
+    {
+      "host": "api.together.xyz",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.together.xyz",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA256",
+          "not_before": "Nov  2 09:34:51 2026 GMT",
+          "not_after": "Jan 31 10:34:34 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.together.xyz",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "AI APIs"
+    },
+    {
+      "host": "api.deepseek.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.deepseek.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": true,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Nov 11 05:37:14 2026 GMT",
+          "not_after": "May 28 06:37:14 2027 GMT",
+          "validity_days": 198.0,
+          "pki_agility": "MODERATE_<=200D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.deepseek.com",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "AI APIs"
+    },
+    {
+      "host": "proxy.golang.org",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "proxy.golang.org",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": true
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Nov 30 08:34:46 2026 GMT",
+          "not_after": "Feb 22 08:34:45 2027 GMT",
+          "validity_days": 84.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "proxy.golang.org",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Package Registries"
+    },
+    {
+      "host": "hub.docker.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "hub.docker.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA384",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 384,
+          "curve": "secp384r1",
+          "sig_alg": "ecdsa-with-SHA384",
+          "not_before": "Dec  9 13:49:48 2026 GMT",
+          "not_after": "Mar  9 13:49:47 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "hub.docker.com",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Package Registries"
+    },
+    {
+      "host": "ghcr.io",
+      "verdict": {
+        "surface_verdict": "CLASSICAL_EXPOSED",
+        "https_pqc_ready": false,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "ghcr.io",
+        "port": 443,
+        "server_supports_pqc_hybrid": false,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x001d",
+          "selected_group": "X25519",
+          "server_supports_pqc_hybrid": false
+        },
+        "pq_groups": {
+          "X25519MLKEM768": false,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 4096,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Dec  6 00:00:00 2026 GMT",
+          "not_after": "Mar  5 23:59:59 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "posture": "TLS13_CLASSICAL_ONLY"
+      },
+      "ssh": {
+        "host": "ghcr.io",
+        "port": 22,
+        "reachable": false,
+        "error": "TimeoutError: timed out"
+      },
+      "category": "Package Registries"
+    },
+    {
+      "host": "api.github.com",
+      "verdict": {
+        "surface_verdict": "CLASSICAL_EXPOSED",
+        "https_pqc_ready": false,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.github.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": false,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x001d",
+          "selected_group": "X25519",
+          "server_supports_pqc_hybrid": false
+        },
+        "pq_groups": {
+          "X25519MLKEM768": false,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA256",
+          "not_before": "Oct 28 00:00:00 2026 GMT",
+          "not_after": "Jan 25 23:59:59 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "posture": "TLS13_CLASSICAL_ONLY"
+      },
+      "ssh": {
+        "host": "api.github.com",
+        "port": 22,
+        "reachable": false,
+        "error": "TimeoutError: timed out"
+      },
+      "category": "Dev & Git APIs"
+    },
+    {
+      "host": "pypi.org",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "pypi.org",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Dec 15 04:38:57 2026 GMT",
+          "not_after": "Jul  2 03:38:57 2027 GMT",
+          "validity_days": 199.0,
+          "pki_agility": "MODERATE_<=200D"
+        },
+        "method": "raw_tls13_plus_openssl",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "pypi.org",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Package Registries"
+    },
+    {
+      "host": "files.pythonhosted.org",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "files.pythonhosted.org",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Nov 25 21:13:13 2026 GMT",
+          "not_after": "Jun 12 20:13:13 2027 GMT",
+          "validity_days": 199.0,
+          "pki_agility": "MODERATE_<=200D"
+        },
+        "method": "raw_tls13_plus_openssl",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "files.pythonhosted.org",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Package Registries"
+    },
+    {
+      "host": "gitlab.com",
+      "verdict": {
+        "surface_verdict": "DUAL_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": true,
+        "ssh_pqc_ready": true,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "gitlab.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Oct 26 00:00:00 2026 GMT",
+          "not_after": "May 12 23:59:59 2027 GMT",
+          "validity_days": 199.0,
+          "pki_agility": "MODERATE_<=200D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "gitlab.com",
+        "port": 22,
+        "banner": "SSH-2.0-GitLab-SSHD",
+        "posture": "SSH_MLKEM_HYBRID_READY",
+        "pqc_kex": [
+          "mlkem768x25519-sha256"
+        ],
+        "mlkem_preferred": true,
+        "kex_algorithms_head": [
+          "mlkem768x25519-sha256",
+          "curve25519-sha256",
+          "curve25519-sha256@libssh.org",
+          "ecdh-sha2-nistp256",
+          "ecdh-sha2-nistp384",
+          "ecdh-sha2-nistp521"
+        ],
+        "host_key_algorithms": [
+          "ecdsa-sha2-nistp256",
+          "ssh-ed25519",
+          "ssh-mldsa44-ed25519",
+          "rsa-sha2-256",
+          "rsa-sha2-512",
+          "ssh-rsa"
+        ],
+        "legacy_host_keys": [
+          "ssh-rsa"
+        ]
+      },
+      "category": "Dev & Git APIs"
+    },
+    {
+      "host": "static.crates.io",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "static.crates.io",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Aug 21 10:36:16 2026 GMT",
+          "not_after": "Mar  8 09:36:16 2027 GMT",
+          "validity_days": 199.0,
+          "pki_agility": "MODERATE_<=200D"
+        },
+        "method": "raw_tls13_plus_openssl",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "static.crates.io",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Package Registries"
+    },
+    {
+      "host": "crates.io",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "crates.io",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Jan 15 15:26:59 2026 GMT",
+          "not_after": "Feb 16 15:26:58 2027 GMT",
+          "validity_days": 397.0,
+          "pki_agility": "LEGACY_>200D"
+        },
+        "method": "raw_tls13_plus_openssl",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "crates.io",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Package Registries"
+    },
+    {
+      "host": "codeload.github.com",
+      "verdict": {
+        "surface_verdict": "CLASSICAL_EXPOSED",
+        "https_pqc_ready": false,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "codeload.github.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": false,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x001d",
+          "selected_group": "X25519",
+          "server_supports_pqc_hybrid": false
+        },
+        "pq_groups": {
+          "X25519MLKEM768": false,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA256",
+          "not_before": "Oct 28 00:00:00 2026 GMT",
+          "not_after": "Jan 25 23:59:59 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "posture": "TLS13_CLASSICAL_ONLY"
+      },
+      "ssh": {
+        "host": "codeload.github.com",
+        "port": 22,
+        "reachable": false,
+        "error": "TimeoutError: timed out"
+      },
+      "category": "Dev & Git APIs"
+    },
+    {
+      "host": "bitbucket.org",
+      "verdict": {
+        "surface_verdict": "DUAL_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": true,
+        "ssh_pqc_ready": true,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "bitbucket.org",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA384",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 384,
+          "curve": "secp384r1",
+          "sig_alg": "ecdsa-with-SHA384",
+          "not_before": "Dec  9 22:35:08 2026 GMT",
+          "not_after": "Jun 25 23:35:08 2027 GMT",
+          "validity_days": 198.0,
+          "pki_agility": "MODERATE_<=200D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "bitbucket.org",
+        "port": 22,
+        "banner": "SSH-2.0-conker_94cef81fc9-17841 f219d8e37242",
+        "posture": "SSH_MLKEM_HYBRID_READY",
+        "pqc_kex": [
+          "mlkem768x25519-sha256"
+        ],
+        "mlkem_preferred": true,
+        "kex_algorithms_head": [
+          "mlkem768x25519-sha256",
+          "curve25519-sha256",
+          "curve25519-sha256@libssh.org",
+          "ecdh-sha2-nistp256",
+          "ecdh-sha2-nistp384",
+          "ecdh-sha2-nistp521"
+        ],
+        "host_key_algorithms": [
+          "ssh-ed25519",
+          "ecdsa-sha2-nistp256",
+          "rsa-sha2-256",
+          "rsa-sha2-512",
+          "ssh-rsa"
+        ],
+        "legacy_host_keys": [
+          "ssh-rsa"
+        ]
+      },
+      "category": "Dev & Git APIs"
+    },
+    {
+      "host": "rubygems.org",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "rubygems.org",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Feb  5 18:00:26 2026 GMT",
+          "not_after": "Mar  9 18:00:25 2027 GMT",
+          "validity_days": 397.0,
+          "pki_agility": "LEGACY_>200D"
+        },
+        "method": "raw_tls13_plus_openssl",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "rubygems.org",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Package Registries"
+    },
+    {
+      "host": "api.vercel.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.vercel.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Nov 27 03:47:20 2026 GMT",
+          "not_after": "Feb 25 03:47:19 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_openssl",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.vercel.com",
+        "port": 22,
+        "reachable": false,
+        "error": "TimeoutError: timed out"
+      },
+      "category": "Dev & Git APIs"
+    },
+    {
+      "host": "api.stripe.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.stripe.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1302",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Nov  2 00:00:00 2026 GMT",
+          "not_after": "May 19 23:59:59 2027 GMT",
+          "validity_days": 199.0,
+          "pki_agility": "MODERATE_<=200D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.stripe.com",
+        "port": 22,
+        "reachable": false,
+        "error": "TimeoutError: timed out"
+      },
+      "category": "Dev & Git APIs"
+    },
+    {
+      "host": "generativelanguage.googleapis.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "generativelanguage.googleapis.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1302",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": true
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Nov 30 08:36:05 2026 GMT",
+          "not_after": "Feb 22 08:36:04 2027 GMT",
+          "validity_days": 84.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "generativelanguage.googleapis.com",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "AI APIs"
+    },
+    {
+      "host": "raw.githubusercontent.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "raw.githubusercontent.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Nov 28 23:45:45 2026 GMT",
+          "not_after": "Feb 26 23:45:44 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_openssl",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "raw.githubusercontent.com",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Dev & Git APIs"
+    },
+    {
+      "host": "api.telegram.org",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.telegram.org",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1302",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Nov 12 15:19:27 2026 GMT",
+          "not_after": "May 29 15:19:27 2027 GMT",
+          "validity_days": 198.0,
+          "pki_agility": "MODERATE_<=200D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.telegram.org",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Dev & Git APIs"
+    },
+    {
+      "host": "api.coinbase.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.coinbase.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA256",
+          "not_before": "Nov 10 05:59:08 2026 GMT",
+          "not_after": "Feb  8 06:57:46 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.coinbase.com",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Exchange APIs"
+    },
+    {
+      "host": "api.kraken.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.kraken.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA256",
+          "not_before": "Oct 26 17:32:02 2026 GMT",
+          "not_after": "Jan 24 18:32:00 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.kraken.com",
+        "port": 22,
+        "reachable": false,
+        "error": "TimeoutError: timed out"
+      },
+      "category": "Exchange APIs"
+    },
+    {
+      "host": "api.binance.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.binance.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": true,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Nov 20 00:00:00 2026 GMT",
+          "not_after": "Jun  6 23:59:59 2027 GMT",
+          "validity_days": 199.0,
+          "pki_agility": "MODERATE_<=200D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.binance.com",
+        "port": 22,
+        "reachable": false,
+        "error": "TimeoutError: timed out"
+      },
+      "category": "Exchange APIs"
+    },
+    {
+      "host": "www.okx.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "www.okx.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA256",
+          "not_before": "Dec  8 06:03:46 2026 GMT",
+          "not_after": "Mar  8 07:03:42 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "www.okx.com",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Exchange APIs"
+    },
+    {
+      "host": "discord.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "discord.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA256",
+          "not_before": "Oct 27 05:42:41 2026 GMT",
+          "not_after": "Jan 25 06:42:35 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "discord.com",
+        "port": 22,
+        "reachable": false,
+        "error": "TimeoutError: timed out"
+      },
+      "category": "Dev & Git APIs"
+    },
+    {
+      "host": "clob.polymarket.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "clob.polymarket.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA256",
+          "not_before": "Dec 12 15:03:17 2026 GMT",
+          "not_after": "Feb 10 14:02:12 2027 GMT",
+          "validity_days": 60.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "clob.polymarket.com",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Exchange APIs"
+    },
+    {
+      "host": "www.deribit.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "www.deribit.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA256",
+          "not_before": "Dec 16 22:02:28 2026 GMT",
+          "not_after": "Feb 14 21:02:15 2027 GMT",
+          "validity_days": 60.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "www.deribit.com",
+        "port": 22,
+        "reachable": false,
+        "error": "TimeoutError: timed out"
+      },
+      "category": "Exchange APIs"
+    },
+    {
+      "host": "api.cloudflare.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.cloudflare.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA256",
+          "not_before": "Dec 10 00:01:59 2026 GMT",
+          "not_after": "Mar 10 01:01:19 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.cloudflare.com",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Dev & Git APIs"
+    },
+    {
+      "host": "registry-1.docker.io",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "registry-1.docker.io",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": true,
+          "SecP384r1MLKEM1024": true,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Aug 25 00:00:00 2026 GMT",
+          "not_after": "Mar 10 23:59:59 2027 GMT",
+          "validity_days": 198.0,
+          "pki_agility": "MODERATE_<=200D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "registry-1.docker.io",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Package Registries"
+    },
+    {
+      "host": "registry.npmjs.org",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "registry.npmjs.org",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 256,
+          "curve": "prime256v1",
+          "sig_alg": "ecdsa-with-SHA384",
+          "not_before": "Dec 20 14:18:11 2026 GMT",
+          "not_after": "Feb 18 13:17:59 2027 GMT",
+          "validity_days": 60.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "registry.npmjs.org",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Package Registries"
+    },
+    {
+      "host": "api.hyperliquid.xyz",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.hyperliquid.xyz",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": true,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Dec  1 02:19:47 2026 GMT",
+          "not_after": "Jun 17 03:19:47 2027 GMT",
+          "validity_days": 198.0,
+          "pki_agility": "MODERATE_<=200D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.hyperliquid.xyz",
+        "port": 22,
+        "reachable": false,
+        "error": "TimeoutError: timed out"
+      },
+      "category": "Exchange APIs"
+    },
+    {
+      "host": "api.etherscan.io",
+      "verdict": {
+        "surface_verdict": "CLASSICAL_EXPOSED",
+        "https_pqc_ready": false,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.etherscan.io",
+        "port": 443,
+        "server_supports_pqc_hybrid": false,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x001d",
+          "selected_group": "X25519",
+          "server_supports_pqc_hybrid": false
+        },
+        "pq_groups": {
+          "X25519MLKEM768": false,
+          "SecP256r1MLKEM768": false,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "ECDSA",
+        "peer_signing_digest": "SHA384",
+        "leaf_cert": {
+          "pubkey_alg": "id-ecPublicKey",
+          "pubkey_bits": 384,
+          "curve": "secp384r1",
+          "sig_alg": "ecdsa-with-SHA384",
+          "not_before": "Dec 18 03:17:09 2026 GMT",
+          "not_after": "Mar 18 03:17:08 2027 GMT",
+          "validity_days": 90.0,
+          "pki_agility": "HIGH_AUTOMATED_<=90D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_256_GCM_SHA384",
+        "posture": "TLS13_CLASSICAL_ONLY"
+      },
+      "ssh": {
+        "host": "api.etherscan.io",
+        "port": 22,
+        "reachable": false,
+        "error": "TimeoutError: timed out"
+      },
+      "category": "Exchange APIs"
+    },
+    {
+      "host": "api.upbit.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "api.upbit.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": true,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Sep 12 00:00:00 2026 GMT",
+          "not_after": "Mar 28 23:59:59 2027 GMT",
+          "validity_days": 198.0,
+          "pki_agility": "MODERATE_<=200D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "api.upbit.com",
+        "port": 22,
+        "reachable": false,
+        "error": "TimeoutError: timed out"
+      },
+      "category": "Exchange APIs"
+    },
+    {
+      "host": "gamma-api.polymarket.com",
+      "verdict": {
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
+        "ssh_reachable": false,
+        "ssh_pqc_ready": false,
+        "inversion_note": null
+      },
+      "https": {
+        "host": "gamma-api.polymarket.com",
+        "port": 443,
+        "server_supports_pqc_hybrid": true,
+        "local_openssl_negotiated_pqc": false,
+        "raw_pqc_probe": {
+          "is_hello_retry_request": true,
+          "cipher_id": "0x1301",
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
+        },
+        "pq_groups": {
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": true,
+          "SecP384r1MLKEM1024": false,
+          "MLKEM768": false,
+          "MLKEM1024": false
+        },
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
+        "peer_signing_digest": "SHA256",
+        "leaf_cert": {
+          "pubkey_alg": "rsaEncryption",
+          "pubkey_bits": 2048,
+          "curve": null,
+          "sig_alg": "sha256WithRSAEncryption",
+          "not_before": "Sep 28 00:00:00 2026 GMT",
+          "not_after": "Apr 13 23:59:59 2027 GMT",
+          "validity_days": 198.0,
+          "pki_agility": "MODERATE_<=200D"
+        },
+        "method": "raw_tls13_plus_python_ssl",
+        "protocol": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "posture": "PQC_HYBRID_READY"
+      },
+      "ssh": {
+        "host": "gamma-api.polymarket.com",
+        "port": 22,
+        "reachable": false,
+        "error": "OSError: [Errno 101] Network is unreachable"
+      },
+      "category": "Exchange APIs"
+    }
+  ]
+}
