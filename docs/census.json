@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-24T09:52:24Z",
+  "captured_at": "2026-12-24T11:12:52Z",
   "baseline_date": "2026-12-12T20:22:57Z",
   "total_hosts": 50,
   "overall": {
@@ -174,8 +174,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -187,9 +187,7 @@
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -221,8 +219,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -234,9 +232,7 @@
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -268,8 +264,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -281,9 +277,7 @@
           "validity_days": 45.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -315,8 +309,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -328,9 +322,7 @@
           "validity_days": 198.0,
           "pki_agility": "MODERATE_<=200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_128_GCM_SHA256",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -362,8 +354,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -375,9 +367,7 @@
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -409,8 +399,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -422,9 +412,7 @@
           "validity_days": 60.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -456,8 +444,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -469,9 +457,7 @@
           "validity_days": 60.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -505,8 +491,7 @@
         },
         "protocol": "TLSv1.3",
         "cipher": "TLS_AES_128_GCM_SHA256",
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -552,8 +537,7 @@
         },
         "protocol": "TLSv1.3",
         "cipher": "TLS_AES_128_GCM_SHA256",
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -597,8 +581,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -610,9 +594,7 @@
           "validity_days": 60.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -644,8 +626,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -657,9 +639,7 @@
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -691,8 +671,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -704,9 +684,7 @@
           "validity_days": 397.0,
           "pki_agility": "LEGACY_>200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_128_GCM_SHA256",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -738,8 +716,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -751,9 +729,7 @@
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -785,8 +761,8 @@
           "selected_group": "X25519",
           "server_supports_pqc_hybrid": false
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -798,9 +774,7 @@
           "validity_days": 199.0,
           "pki_agility": "MODERATE_<=200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_128_GCM_SHA256",
+        "method": "raw_tls13_plus_openssl",
         "posture": "TLS13_CLASSICAL_ONLY"
       },
       "ssh": {
@@ -832,8 +806,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -845,9 +819,7 @@
           "validity_days": 60.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -879,8 +851,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -892,9 +864,7 @@
           "validity_days": 60.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -926,8 +896,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -939,9 +909,7 @@
           "validity_days": 198.0,
           "pki_agility": "MODERATE_<=200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_128_GCM_SHA256",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -973,8 +941,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -986,9 +954,7 @@
           "validity_days": 60.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -1020,8 +986,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -1033,9 +999,7 @@
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -1067,8 +1031,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -1080,9 +1044,7 @@
           "validity_days": 198.0,
           "pki_agility": "MODERATE_<=200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_128_GCM_SHA256",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -1114,8 +1076,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -1127,9 +1089,7 @@
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -1161,8 +1121,8 @@
           "selected_group": "X25519",
           "server_supports_pqc_hybrid": false
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -1174,9 +1134,7 @@
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_128_GCM_SHA256",
+        "method": "raw_tls13_plus_openssl",
         "posture": "TLS13_CLASSICAL_ONLY"
       },
       "ssh": {
@@ -1232,8 +1190,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -1245,9 +1203,7 @@
           "validity_days": 199.0,
           "pki_agility": "MODERATE_<=200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -1302,8 +1258,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -1315,9 +1271,7 @@
           "validity_days": 198.0,
           "pki_agility": "MODERATE_<=200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_128_GCM_SHA256",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -1349,8 +1303,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -1362,9 +1316,7 @@
           "validity_days": 84.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -1396,8 +1348,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -1409,9 +1361,7 @@
           "validity_days": 198.0,
           "pki_agility": "MODERATE_<=200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -1443,8 +1393,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -1456,9 +1406,7 @@
           "validity_days": 199.0,
           "pki_agility": "MODERATE_<=200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -1492,8 +1440,7 @@
         },
         "protocol": "TLSv1.3",
         "cipher": "TLS_AES_128_GCM_SHA256",
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -1539,8 +1486,7 @@
         },
         "protocol": "TLSv1.3",
         "cipher": "TLS_AES_128_GCM_SHA256",
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -1584,8 +1530,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -1597,9 +1543,7 @@
           "validity_days": 60.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -1631,8 +1575,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -1644,9 +1588,7 @@
           "validity_days": 84.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -1678,8 +1620,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -1691,9 +1633,7 @@
           "validity_days": 85.1,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -1724,8 +1664,8 @@
           "alert_description": "illegal_parameter",
           "alert_code": 47
         },
-        "server_temp_key": "ECDH, prime256v1, 256 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -1737,9 +1677,7 @@
           "validity_days": 100.0,
           "pki_agility": "MODERATE_<=200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_CLIENTHELLO_INTOLERANT"
       },
       "ssh": {
@@ -1771,8 +1709,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -1784,9 +1722,7 @@
           "validity_days": 91.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_CHACHA20_POLY1305_SHA256",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -1818,8 +1754,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -1831,9 +1767,7 @@
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -1867,8 +1801,7 @@
         },
         "protocol": "TLSv1.3",
         "cipher": "TLS_AES_128_GCM_SHA256",
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -1912,8 +1845,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -1925,9 +1858,7 @@
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -1959,8 +1890,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -1972,9 +1903,7 @@
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -2006,8 +1935,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -2019,9 +1948,7 @@
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_128_GCM_SHA256",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -2053,8 +1980,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -2066,9 +1993,7 @@
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -2100,8 +2025,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -2113,9 +2038,7 @@
           "validity_days": 199.0,
           "pki_agility": "MODERATE_<=200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -2147,8 +2070,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -2160,9 +2083,7 @@
           "validity_days": 199.0,
           "pki_agility": "MODERATE_<=200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -2194,8 +2115,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -2207,9 +2128,7 @@
           "validity_days": 199.0,
           "pki_agility": "MODERATE_<=200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -2243,8 +2162,7 @@
         },
         "protocol": "TLSv1.3",
         "cipher": "TLS_AES_128_GCM_SHA256",
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -2288,8 +2206,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -2301,9 +2219,7 @@
           "validity_days": 199.0,
           "pki_agility": "MODERATE_<=200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -2335,8 +2251,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "ECDSA",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "ecdsa_secp256r1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "id-ecPublicKey",
@@ -2348,9 +2264,7 @@
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -2382,8 +2296,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -2395,9 +2309,7 @@
           "validity_days": 199.0,
           "pki_agility": "MODERATE_<=200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_256_GCM_SHA384",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
@@ -2430,8 +2342,7 @@
         },
         "protocol": "TLSv1.2",
         "cipher": "ECDHE-RSA-AES256-GCM-SHA384",
-        "server_temp_key": "ECDH, prime256v1, 256 bits",
-        "peer_sig_type": "RSA",
+        "peer_sig_type": "rsa_pkcs1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -2476,8 +2387,7 @@
         },
         "protocol": "TLSv1.2",
         "cipher": "ECDHE-RSA-AES128-GCM-SHA256",
-        "server_temp_key": "ECDH, prime256v1, 256 bits",
-        "peer_sig_type": "RSA",
+        "peer_sig_type": "rsa_pkcs1_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -2521,8 +2431,8 @@
           "selected_group": "X25519MLKEM768",
           "server_supports_pqc_hybrid": true
         },
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "protocol": "TLSv1.3",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
@@ -2534,9 +2444,7 @@
           "validity_days": 199.0,
           "pki_agility": "MODERATE_<=200D"
         },
-        "method": "raw_tls13_plus_python_ssl",
-        "protocol": "TLSv1.3",
-        "cipher": "TLS_AES_128_GCM_SHA256",
+        "method": "raw_tls13_plus_openssl",
         "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
