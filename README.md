@@ -2,6 +2,8 @@
 
 **English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
+![PQC-Radar Top-50 5-Group Post-Quantum TLS 1.3 Census](docs/social-card.svg)
+
 **92.0% (46/50) of the Top 50 tech, AI, crypto, and finance sites already accept post-quantum TLS 1.3 (`X25519MLKEM768`, RFC 10024) — yet only `1/50` (`binance.com`) accepts NSA CNSA 2.0 `SecP384r1MLKEM1024`. Four zero-PQC holdouts remain, including `github.com` on HTTPS (while its SSH `:22` is already PQC).**
 
 - **Live Leaderboard & Domain Prober**: [https://r7lab.github.io/pqc-radar/](https://r7lab.github.io/pqc-radar/)

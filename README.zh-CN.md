@@ -2,6 +2,8 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md) · [한국어](README.ko.md)
 
+![PQC-Radar Top-50 5-Group Post-Quantum TLS 1.3 Census](docs/social-card.svg)
+
 **全球 Top 50 科技 / AI / 加密 / 金融站点中，已有 92.0%（46/50）支持后量子 TLS 1.3（`X25519MLKEM768`，RFC 10024），但仅 `1/50`（`binance.com`）支持 NSA CNSA 2.0 `SecP384r1MLKEM1024`。仅剩 4 家零 PQC 掉队站点——包括 HTTPS 仍为经典 `X25519`、但 SSH 已升级的 `github.com`。**
 
 - **在线红黑榜与域名实时探针**：[https://r7lab.github.io/pqc-radar/](https://r7lab.github.io/pqc-radar/)
