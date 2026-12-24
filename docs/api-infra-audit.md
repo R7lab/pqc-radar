@@ -11,7 +11,7 @@
    - **`api.github.com`**, **`codeload.github.com`**, and **`ghcr.io`** remain classical `X25519` alongside **`github.com:443`** — even though **`github.com:22` (SSH)** already supports hybrid PQC KEX and **`raw.githubusercontent.com`** (Fastly CDN) already negotiates `X25519MLKEM768`.
    - Meanwhile, **`gitlab.com`** (HTTPS + SSH) and **`bitbucket.org`** (HTTPS + SSH) are **both dual-protocol PQC ready**.
 3. **Subdomain / Apex Splits Exposed**
-   - **`www.okx.com`** negotiates `X25519MLKEM768` (while bare apex `okx.com` dropped the connection during the earlier Top-50 scan).
+   - **`www.okx.com`** accepts `0x11ec X25519MLKEM768`, while bare apex **`okx.com`** returned a TLS 1.3 `HelloRetryRequest` selecting classical `0x001d X25519` (0/5 PQ groups accepted) in the Top-50 scan.
    - **`api.etherscan.io`** remains classical `X25519` even though apex `etherscan.io` negotiates `X25519MLKEM768`.
 4. **CNSA 2.0 (`SecP384r1MLKEM1024`, `0x11ed`) Remains Rare (`2 / 90`)**
    - Across all 90 websites + API endpoints, only **`binance.com`** (apex — not `api.binance.com`) and **`registry-1.docker.io`** accepted `SecP384r1MLKEM1024`.
@@ -29,4 +29,4 @@
 ## Honest Limits
 
 - Measures external TLS 1.3 key-exchange acceptance, SSH-2 `KEXINIT`, and leaf certificate algorithm from a single Seoul vantage point on `2026-12-24`; does not inspect internal east-west traffic or future WebPKI PQ signatures.
-- Apex `okx.com` closed the socket before completing TLS; probing `www.okx.com` showed full `X25519MLKEM768` support.
+- In the Top-50 census, apex `okx.com` returned a TLS 1.3 `HelloRetryRequest` for classical `0x001d X25519` (while `www.okx.com` accepts `0x11ec X25519MLKEM768`), whereas `toss.im` and `samsung.com` returned `fatal alert 40 handshake_failure` on TLS 1.3 PQ probes (negotiating TLS 1.2 only).

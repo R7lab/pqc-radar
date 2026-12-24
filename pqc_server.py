@@ -8,12 +8,15 @@ Serves:
   - GET /api/probe?host=...  -> SSRF-hardened live TLS 1.3 + SSH PQC probe
   - GET /badge/<host>.svg    -> Embeddable shields-style SVG status badge
   - GET /api/stats           -> Aggregated anonymous telemetry counters
+  - POST /api/alerts         -> Rate-limited regression alert registration (email / https webhook)
+  - POST /api/telemetry      -> Anonymous UI conversion event counter (e.g. ci_copy)
 """
 
 from __future__ import annotations
 
 import argparse
 from collections import OrderedDict, deque
+import contextlib
 from datetime import datetime, timezone
 import hashlib
 from http import HTTPStatus
@@ -52,6 +55,12 @@ CACHE_TTL_SECONDS = 600.0
 CACHE_MAX_ITEMS = 2048
 RATE_LIMIT_MAX_REQ = 30
 RATE_LIMIT_WINDOW_S = 60.0
+ALERT_RATE_LIMIT_MAX_REQ = 15
+ALERT_RATE_LIMIT_WINDOW_S = 60.0
+TELEMETRY_RATE_LIMIT_MAX_REQ = 60
+TELEMETRY_RATE_LIMIT_WINDOW_S = 60.0
+MAX_JSON_BODY_BYTES = 4096
+ALLOWED_CLIENT_EVENTS = frozenset({"ci_copy", "badge_copy"})
 
 
 def utc_iso() -> str:
@@ -125,6 +134,47 @@ def sanitize_referrer_domain(referer: str | None) -> str:
         return "direct"
 
 
+def validate_alert_contact(raw: Any) -> tuple[str, str]:
+    """Validate an alert contact (email or https:// webhook URL, length 3..200) -> (contact, channel)."""
+    if not isinstance(raw, str):
+        raise ValueError("Contact must be a string.")
+    contact = raw.strip()
+    if len(contact) < 3 or len(contact) > 200:
+        raise ValueError("Contact must be between 3 and 200 characters.")
+    if any(ch.isspace() or ord(ch) < 32 for ch in contact):
+        raise ValueError("Contact must not contain whitespace or control characters.")
+
+    if contact.lower().startswith("https://"):
+        parsed = urlparse(contact)
+        if parsed.scheme.lower() != "https" or parsed.username or parsed.password:
+            raise ValueError("Webhook URL must be a valid https:// URL without credentials.")
+        host = (parsed.hostname or "").strip().lower().rstrip(".")
+        if not host or host == "localhost" or host.endswith(".localhost") or host.endswith(".local"):
+            raise ValueError("Webhook URL must target a public hostname.")
+        if IP_LITERAL_RE.match(host):
+            raise ValueError("Webhook URL must not use a raw IP literal.")
+        try:
+            ipaddress.ip_address(host)
+            raise ValueError("Webhook URL must not use a raw IP literal.")
+        except ValueError as exc:
+            if "raw IP literal" in str(exc):
+                raise
+        if not HOSTNAME_RE.match(host):
+            raise ValueError("Webhook URL has an invalid hostname.")
+        return contact, "webhook"
+
+    if "@" in contact:
+        if contact.count("@") != 1:
+            raise ValueError("Invalid email address.")
+        local, domain = contact.split("@", 1)
+        domain_clean = domain.strip().lower().rstrip(".")
+        if not local or not domain_clean or not HOSTNAME_RE.match(domain_clean):
+            raise ValueError("Invalid email address.")
+        return contact, "email"
+
+    raise ValueError("Contact must be an email address containing '@' or an https:// webhook URL.")
+
+
 class TTLCache:
     """Thread-safe bounded TTL cache."""
 
@@ -196,25 +246,40 @@ class TelemetryStore:
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self._db_path), timeout=5.0)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout=5000;")
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
         return conn
 
     def _init_db(self) -> None:
-        with self._lock, self._connect() as conn:
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS events (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    ts TEXT NOT NULL,
-                    day TEXT NOT NULL,
-                    visitor_hash TEXT NOT NULL,
-                    event_type TEXT NOT NULL,
-                    host TEXT,
-                    referrer TEXT
+        with self._lock, contextlib.closing(self._connect()) as conn:
+            with conn:
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS events (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        ts TEXT NOT NULL,
+                        day TEXT NOT NULL,
+                        visitor_hash TEXT NOT NULL,
+                        event_type TEXT NOT NULL,
+                        host TEXT,
+                        referrer TEXT
+                    )
+                    """
                 )
-                """
-            )
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_events_type_day ON events(event_type, day)")
-            conn.commit()
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_events_type_day ON events(event_type, day)")
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS alerts (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        ts TEXT NOT NULL,
+                        host TEXT NOT NULL,
+                        contact TEXT NOT NULL,
+                        channel TEXT NOT NULL
+                    )
+                    """
+                )
+                conn.execute("CREATE INDEX IF NOT EXISTS idx_alerts_host ON alerts(host)")
 
     def hash_visitor(self, client_ip: str) -> tuple[str, str]:
         day = utc_day()
@@ -229,25 +294,37 @@ class TelemetryStore:
     def record(self, client_ip: str, event_type: str, host: str | None = None, referrer: str | None = None) -> None:
         day, vhash = self.hash_visitor(client_ip)
         ref = sanitize_referrer_domain(referrer)
-        with self._lock, self._connect() as conn:
-            conn.execute(
-                "INSERT INTO events (ts, day, visitor_hash, event_type, host, referrer) VALUES (?, ?, ?, ?, ?, ?)",
-                (utc_iso(), day, vhash, event_type, host, ref),
-            )
-            conn.commit()
+        with self._lock, contextlib.closing(self._connect()) as conn:
+            with conn:
+                conn.execute(
+                    "INSERT INTO events (ts, day, visitor_hash, event_type, host, referrer) VALUES (?, ?, ?, ?, ?, ?)",
+                    (utc_iso(), day, vhash, event_type, host, ref),
+                )
+
+    def register_alert(self, host: str, contact: str, channel: str) -> int:
+        with self._lock, contextlib.closing(self._connect()) as conn:
+            with conn:
+                cur = conn.execute(
+                    "INSERT INTO alerts (ts, host, contact, channel) VALUES (?, ?, ?, ?)",
+                    (utc_iso(), host, contact, channel),
+                )
+                return int(cur.lastrowid or 0)
 
     def stats(self) -> dict[str, Any]:
-        with self._lock, self._connect() as conn:
+        with self._lock, contextlib.closing(self._connect()) as conn:
             totals = conn.execute(
                 """
                 SELECT
                     SUM(CASE WHEN event_type = 'pageview' THEN 1 ELSE 0 END) AS pageviews,
                     COUNT(DISTINCT visitor_hash) AS unique_visitors,
                     SUM(CASE WHEN event_type = 'probe' THEN 1 ELSE 0 END) AS live_probes,
-                    SUM(CASE WHEN event_type = 'badge' THEN 1 ELSE 0 END) AS badge_renders
+                    SUM(CASE WHEN event_type = 'badge' THEN 1 ELSE 0 END) AS badge_renders,
+                    SUM(CASE WHEN event_type = 'ci_copy' THEN 1 ELSE 0 END) AS ci_copies,
+                    SUM(CASE WHEN event_type = 'badge_copy' THEN 1 ELSE 0 END) AS badge_copies
                 FROM events
                 """
             ).fetchone()
+            alerts_row = conn.execute("SELECT COUNT(*) AS cnt FROM alerts").fetchone()
             top_hosts = conn.execute(
                 """
                 SELECT host, COUNT(*) AS cnt
@@ -273,6 +350,9 @@ class TelemetryStore:
             "unique_visitors": int(totals["unique_visitors"] or 0),
             "live_probes": int(totals["live_probes"] or 0),
             "badge_renders": int(totals["badge_renders"] or 0),
+            "ci_copies": int(totals["ci_copies"] or 0),
+            "badge_copies": int(totals["badge_copies"] or 0),
+            "alerts_registered": int(alerts_row["cnt"] or 0),
             "top_probed_hosts": [{"host": r["host"], "count": int(r["cnt"])} for r in top_hosts],
             "top_referrers": [{"referrer": r["referrer"], "count": int(r["cnt"])} for r in top_refs],
         }
@@ -338,6 +418,11 @@ def create_server(
 ) -> ThreadingHTTPServer:
     cache = TTLCache()
     limiter = RateLimiter()
+    alert_limiter = RateLimiter(max_requests=ALERT_RATE_LIMIT_MAX_REQ, window_seconds=ALERT_RATE_LIMIT_WINDOW_S)
+    telemetry_limiter = RateLimiter(
+        max_requests=TELEMETRY_RATE_LIMIT_MAX_REQ,
+        window_seconds=TELEMETRY_RATE_LIMIT_WINDOW_S,
+    )
     telemetry = TelemetryStore(telemetry_db)
     census_hosts: dict[str, dict[str, Any]] = {}
     if census_path.exists():
@@ -376,7 +461,7 @@ def create_server(
             self.send_header("X-Content-Type-Options", "nosniff")
             if cors:
                 self.send_header("Access-Control-Allow-Origin", "*")
-                self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
                 self.send_header("Access-Control-Allow-Headers", "Content-Type")
             if extra_headers:
                 for k, v in extra_headers.items():
@@ -403,6 +488,87 @@ def create_server(
                 self.do_GET()
             finally:
                 self._is_head = False
+
+        def _read_json_body(self, max_bytes: int = MAX_JSON_BODY_BYTES) -> dict[str, Any]:
+            raw_len = self.headers.get("Content-Length")
+            if raw_len is None:
+                raise ValueError("Content-Length header is required.")
+            try:
+                length = int(raw_len)
+            except ValueError as exc:
+                raise ValueError("Invalid Content-Length header.") from exc
+            if length <= 0 or length > max_bytes:
+                raise ValueError(f"Request body must be between 1 and {max_bytes} bytes.")
+            raw = self.rfile.read(length)
+            try:
+                data = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise ValueError("Invalid JSON request body.") from exc
+            if not isinstance(data, dict):
+                raise ValueError("JSON body must be an object.")
+            return data
+
+        def do_POST(self) -> None:  # noqa: N802
+            parsed = urlparse(self.path)
+            path = parsed.path
+            client_ip = self._client_ip()
+            referer = self.headers.get("Referer")
+
+            if path == "/api/alerts":
+                if not alert_limiter.allow(client_ip):
+                    self._send_json(
+                        HTTPStatus.TOO_MANY_REQUESTS,
+                        {"error": "Rate limit exceeded for alert registrations."},
+                    )
+                    return
+                try:
+                    body = self._read_json_body()
+                    clean_host = validate_public_hostname(body.get("host", ""), resolver=resolver)
+                    contact, channel = validate_alert_contact(body.get("contact", ""))
+                except ValueError as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+
+                telemetry.register_alert(clean_host, contact, channel)
+                telemetry.record(client_ip, "alert_signup", host=clean_host, referrer=referer)
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "ok": True,
+                        "host": clean_host,
+                        "channel": channel,
+                        "message": "Alert registered",
+                    },
+                )
+                return
+
+            if path == "/api/telemetry":
+                if not telemetry_limiter.allow(client_ip):
+                    self._send_json(
+                        HTTPStatus.TOO_MANY_REQUESTS,
+                        {"error": "Rate limit exceeded."},
+                    )
+                    return
+                try:
+                    body = self._read_json_body()
+                except ValueError as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
+                event_type = str(body.get("event_type") or "").strip()
+                if event_type not in ALLOWED_CLIENT_EVENTS:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Unsupported event_type."})
+                    return
+                raw_host = body.get("host")
+                clean_host: str | None = None
+                if isinstance(raw_host, str):
+                    candidate = raw_host.strip().lower().rstrip(".")
+                    if HOSTNAME_RE.match(candidate):
+                        clean_host = candidate
+                telemetry.record(client_ip, event_type, host=clean_host, referrer=referer)
+                self._send_json(HTTPStatus.OK, {"ok": True, "event_type": event_type})
+                return
+
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
         def _probe_with_cache(self, clean_host: str, client_ip: str) -> tuple[dict[str, Any], bool]:
             cached = cache.get(clean_host)

@@ -313,6 +313,52 @@
       font-size: 13px;
     }
     .holdouts strong { color: #f87171; }
+    .hook-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .hook-card {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .hook-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+    }
+    .alert-inline {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .alert-input {
+      flex: 1 1 180px;
+      background: #080a0f;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      outline: none;
+    }
+    .alert-input:focus { border-color: var(--blue); }
+    .alert-status {
+      margin-top: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      min-height: 16px;
+    }
   </style>
 </head>
 <body>
@@ -441,6 +487,33 @@
       return `# Nginx (requires OpenSSL 3.5+ or oqs-provider)\nssl_protocols TLSv1.3;\nssl_ecdh_curve X25519MLKEM768:X25519;\n\n# Caddy 2.9+ / Go 1.24+\n# X25519MLKEM768 is enabled by default — upgrade binary & restart\n\n# Rust (rustls >= 0.23.22 + aws-lc-rs)\n# Hybrid X25519MLKEM768 is negotiated by default\n\n# Verify locally for ${host}:\npython3 pqc_audit.py audit-host ${host}`;
     }
 
+    function ciActionSnippet(host, sshReachable) {
+      const lines = [
+        `- uses: R7lab/pqc-radar@v1`,
+        `  with:`,
+        `    hosts: "${host}"`,
+        `    require-https-pqc: "true"`,
+        `    fail-on-inversion: "true"`,
+      ];
+      if (sshReachable) {
+        lines.push(`    check-ssh: "true"`);
+      }
+      lines.push(`    min-cert-days: "14"`);
+      return lines.join("\n");
+    }
+
+    function trackClientEvent(eventType, host) {
+      if (!API_BASE && location.protocol === "file:") return;
+      try {
+        fetch(`${API_BASE}/api/telemetry`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ event_type: eventType, host }),
+          keepalive: true,
+        }).catch(() => {});
+      } catch (_) {}
+    }
+
     function renderTable() {
       if (!censusData) return;
       const tbody = document.getElementById("tbody");
@@ -512,8 +585,14 @@
       const dBanner = document.getElementById("diffBanner");
       if (changes.length) {
         dBanner.style.display = "block";
+        const formatted = changes.map(c => {
+          if (c.host === "microsoft.com" && c.prev_group == null) {
+            return "microsoft.com (probe fix — confirmed X25519MLKEM768 + preferred SecP256r1MLKEM768)";
+          }
+          return `${c.host} (${c.from} -> ${c.to})`;
+        });
         dBanner.textContent = `Longitudinal changes since ${(data.baseline_date || "baseline").slice(0, 10)}: ` +
-          changes.map(c => `${c.host} (${c.from} -> ${c.to})`).join(", ");
+          formatted.join(", ");
       }
 
       const tabs = document.getElementById("tabs");
@@ -567,13 +646,22 @@
           return;
         }
         const h = data.host || host;
+        if (location.protocol !== "file:" && history.replaceState) {
+          const u = new URL(location.href);
+          u.searchParams.set("host", h);
+          history.replaceState(null, "", u.toString());
+        }
         const probe = (data.https && data.https.raw_pqc_probe) || {};
         const v = data.verdict || {};
         const badgeBase = API_BASE || location.origin;
+        const publicBase = API_BASE || (location.hostname === "127.0.0.1" || location.hostname === "localhost" ? location.origin : "https://pqc.r7ai.xyz");
         const badgeUrl = `${badgeBase}/badge/${encodeURIComponent(h)}.svg`;
-        const mdBadge = `![PQC Status](${badgeUrl})`;
+        const publicBadgeUrl = `${publicBase}/badge/${encodeURIComponent(h)}.svg`;
+        const referralUrl = `${publicBase}/?host=${encodeURIComponent(h)}`;
+        const mdBadge = `[![PQC Status](${publicBadgeUrl})](${referralUrl})`;
+        const ciYaml = ciActionSnippet(h, Boolean(v.ssh_reachable));
         const statusWord = v.https_pqc_ready ? "PQC READY (X25519MLKEM768)" : "still on classical X25519";
-        const tweetText = encodeURIComponent(`Just wire-probed ${h} on PQC-Radar: ${statusWord}. Check your domain: ${badgeBase}`);
+        const tweetText = encodeURIComponent(`Just wire-probed ${h} on PQC-Radar: ${statusWord}. Live wire check: ${referralUrl}`);
 
         const pqg = (data.https && data.https.pq_groups) || {};
         const pqChips = Object.entries(pqg).map(([name, ok]) =>
@@ -598,17 +686,83 @@
           </div>
           ${pqChips ? `<div class="badge-row">${pqChips}</div>` : ""}
           <div class="badge-row">
-            <img src="${esc(badgeUrl)}" alt="PQC badge for ${esc(h)}" height="24" />
-            <code class="muted" style="font-size:11px;">${esc(mdBadge)}</code>
+            <a href="${esc(referralUrl)}" target="_blank" rel="noopener"><img src="${esc(badgeUrl)}" alt="PQC badge for ${esc(h)}" height="24" /></a>
+            <code class="muted" style="font-size:11px;word-break:break-all;">${esc(mdBadge)}</code>
           </div>
           ${!v.https_pqc_ready ? `<div class="code-box">${esc(remediationSnippet(h))}</div>` : ""}
+          <div class="hook-grid">
+            <div class="hook-card">
+              <div class="hook-head">
+                <span>Guard <strong>${esc(h)}</strong> in CI (<code>R7lab/pqc-radar@v1</code>)</span>
+                <button class="btn btn-ghost" id="copyCiBtn" type="button">Copy Action YAML</button>
+              </div>
+              <div class="code-box" style="margin-top:0;">${esc(ciYaml)}</div>
+            </div>
+            <div class="hook-card">
+              <div class="hook-head">
+                <span>Alert me if <strong>${esc(h)}</strong> regresses</span>
+                <span class="muted" style="font-size:11px;">no login</span>
+              </div>
+              <div class="muted" style="font-size:12px;">Get notified via email or Slack/Discord HTTPS webhook if <code>${esc(h)}</code> drops PQC TLS.</div>
+              <form class="alert-inline" id="alertForm">
+                <input class="alert-input" id="alertContact" type="text" placeholder="sec@company.com or https://hooks.slack.com/..." autocomplete="email" required />
+                <button class="btn btn-ghost" id="alertSubmitBtn" type="submit">Set Alert</button>
+              </form>
+              <div class="alert-status" id="alertStatus"></div>
+            </div>
+          </div>
         `;
         const copyBtn = document.getElementById("copyBadgeBtn");
         if (copyBtn) {
           copyBtn.addEventListener("click", async () => {
+            trackClientEvent("badge_copy", h);
             try { await navigator.clipboard.writeText(mdBadge); copyBtn.textContent = "Copied!"; }
             catch (_) { copyBtn.textContent = "Copy failed"; }
             setTimeout(() => { copyBtn.textContent = "Copy MD Badge"; }, 1800);
+          });
+        }
+        const copyCiBtn = document.getElementById("copyCiBtn");
+        if (copyCiBtn) {
+          copyCiBtn.addEventListener("click", async () => {
+            trackClientEvent("ci_copy", h);
+            try { await navigator.clipboard.writeText(ciYaml); copyCiBtn.textContent = "Copied!"; }
+            catch (_) { copyCiBtn.textContent = "Copy failed"; }
+            setTimeout(() => { copyCiBtn.textContent = "Copy Action YAML"; }, 1800);
+          });
+        }
+        const alertForm = document.getElementById("alertForm");
+        if (alertForm) {
+          alertForm.addEventListener("submit", async ev => {
+            ev.preventDefault();
+            const contactInput = document.getElementById("alertContact");
+            const submitBtn = document.getElementById("alertSubmitBtn");
+            const statusEl = document.getElementById("alertStatus");
+            const contact = (contactInput.value || "").trim();
+            if (!contact) return;
+            submitBtn.disabled = true;
+            statusEl.style.color = "var(--muted)";
+            statusEl.textContent = "Registering alert...";
+            try {
+              const aRes = await fetch(`${API_BASE}/api/alerts`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ host: h, contact }),
+              });
+              const aData = await aRes.json();
+              if (!aRes.ok) {
+                statusEl.style.color = "var(--red)";
+                statusEl.textContent = aData.error || "Could not register alert.";
+              } else {
+                statusEl.style.color = "var(--green)";
+                statusEl.textContent = `✓ ${aData.message || "Alert registered"} for ${aData.host || h} (${aData.channel || "alert"}).`;
+                contactInput.value = "";
+              }
+            } catch (err) {
+              statusEl.style.color = "var(--red)";
+              statusEl.textContent = `Network error: ${err.message}`;
+            } finally {
+              submitBtn.disabled = false;
+            }
           });
         }
         loadStats();
@@ -642,6 +796,13 @@
       if (data) renderCensus(data);
       else document.getElementById("headline").textContent = "Unable to load census data.";
       loadStats();
+      const params = new URLSearchParams(location.search);
+      const initialHost = (params.get("host") || "").trim();
+      if (initialHost) {
+        const proberEl = document.getElementById("prober");
+        if (proberEl) proberEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        runProbe(initialHost);
+      }
     }
     boot();
   </script>

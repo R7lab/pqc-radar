@@ -15,15 +15,15 @@
 
 ## Live Badge
 
-![PQC | pqc.r7ai.xyz](https://pqc.r7ai.xyz/badge/pqc.r7ai.xyz.svg)
-![PQC | openai.com](https://pqc.r7ai.xyz/badge/openai.com.svg)
-![PQC | binance.com](https://pqc.r7ai.xyz/badge/binance.com.svg)
-![PQC | github.com](https://pqc.r7ai.xyz/badge/github.com.svg)
+[![PQC | pqc.r7ai.xyz](https://pqc.r7ai.xyz/badge/pqc.r7ai.xyz.svg)](https://pqc.r7ai.xyz/?host=pqc.r7ai.xyz)
+[![PQC | openai.com](https://pqc.r7ai.xyz/badge/openai.com.svg)](https://pqc.r7ai.xyz/?host=openai.com)
+[![PQC | binance.com](https://pqc.r7ai.xyz/badge/binance.com.svg)](https://pqc.r7ai.xyz/?host=binance.com)
+[![PQC | github.com](https://pqc.r7ai.xyz/badge/github.com.svg)](https://pqc.r7ai.xyz/?host=github.com)
 
-Embed your domain's live status in any Markdown README:
+Embed your domain's clickable live status badge in any Markdown README:
 
 ```markdown
-![PQC Status](https://pqc.r7ai.xyz/badge/yourdomain.com.svg)
+[![PQC Status](https://pqc.r7ai.xyz/badge/yourdomain.com.svg)](https://pqc.r7ai.xyz/?host=yourdomain.com)
 ```
 
 ## CI/CD Regression Gate (GitHub Action)
