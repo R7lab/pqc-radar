@@ -41,6 +41,7 @@ DEFAULT_CENSUS_PATH = ROOT / "data" / "pqc_top50_census_latest.json"
 DEFAULT_TELEMETRY_DB = ROOT / "data" / "pqc_telemetry.db"
 
 SELF_PUBLIC_IPS = frozenset({"203.236.144.229", "210.126.232.11"})
+SELF_ALLOWLIST_HOSTS = frozenset({"r7ai.xyz", "www.r7ai.xyz", "pqc.r7ai.xyz"})
 HOSTNAME_RE = re.compile(
     r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
 )
@@ -108,7 +109,7 @@ def validate_public_hostname(
     for info in infos:
         ip_str = str(info[4][0]).split("%", 1)[0]
         ip_obj = ipaddress.ip_address(ip_str)
-        if not ip_obj.is_global or ip_str in SELF_PUBLIC_IPS:
+        if not ip_obj.is_global or (ip_str in SELF_PUBLIC_IPS and s not in SELF_ALLOWLIST_HOSTS):
             raise ValueError(f"Resolved IP {ip_str} for {s} is not permitted.")
 
     return s

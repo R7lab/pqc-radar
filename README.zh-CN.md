@@ -10,6 +10,9 @@
 - **API / 徽章服务**：`https://pqc.r7ai.xyz`
 - **零依赖纯 Python 3.12 标准库**：使用 RFC 8446 §4.2.8 空 `key_share` `HelloRetryRequest` 探测 5 组后量子密钥交换及 SSH-2 `KEXINIT`。
 
+![PQC | pqc.r7ai.xyz](https://pqc.r7ai.xyz/badge/pqc.r7ai.xyz.svg)
+![PQC | github.com](https://pqc.r7ai.xyz/badge/github.com.svg)
+
 ## 5 组后量子 TLS 1.3 矩阵实测（`2026-12-24`）
 
 | 协议组 | 编号 | 支持数 | 关键发现 |

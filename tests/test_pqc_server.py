@@ -52,6 +52,12 @@ class PqcServerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pqc_server.validate_public_hostname("self.example.com", resolver=_self_resolver)
 
+        # Allow explicit public dogfood domains even on our own public IP
+        self.assertEqual(
+            pqc_server.validate_public_hostname("pqc.r7ai.xyz", resolver=_self_resolver),
+            "pqc.r7ai.xyz",
+        )
+
     def test_render_svg_badge_escapes_xml_and_maps_colors(self):
         green = pqc_server.render_svg_badge(
             "openai.com",

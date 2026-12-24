@@ -15,6 +15,7 @@
 
 ## Live Badge
 
+![PQC | pqc.r7ai.xyz](https://pqc.r7ai.xyz/badge/pqc.r7ai.xyz.svg)
 ![PQC | openai.com](https://pqc.r7ai.xyz/badge/openai.com.svg)
 ![PQC | binance.com](https://pqc.r7ai.xyz/badge/binance.com.svg)
 ![PQC | github.com](https://pqc.r7ai.xyz/badge/github.com.svg)
