@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PQC-Radar — Live Post-Quantum TLS 1.3 (X25519MLKEM768) &amp; SSH Readiness</title>
+  <meta name="description" content="Real wire-level TLS 1.3 X25519MLKEM768 and SSH post-quantum key exchange leaderboard across 50 top tech, AI, crypto, and finance domains + instant live domain checker." />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #111620;
+      --panel-alt: #161c28;
+      --border: #232c3d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --green: #10b981;
+      --green-dim: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.14);
+      --blue: #38bdf8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 28px;
+    }
+    .brand {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 4px var(--green-dim);
+    }
+    nav {
+      display: flex;
+      gap: 16px;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .hero h1 {
+      font-size: clamp(26px, 4vw, 40px);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      margin: 0 0 12px;
+      font-weight: 800;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 16px;
+      max-width: 760px;
+      margin: 0 0 22px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .diff-banner {
+      display: none;
+      background: var(--amber-dim);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-family: var(--mono);
+      font-size: 13px;
+      margin-bottom: 24px;
+    }
+    .prober-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 28px;
+    }
+    .prober-title {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 0 0 10px;
+    }
+    .prober-form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .prober-input {
+      flex: 1 1 260px;
+      background: #080a0f;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 15px;
+      padding: 11px 14px;
+      border-radius: 6px;
+      outline: none;
+    }
+    .prober-input:focus {
+      border-color: var(--blue);
+    }
+    .btn {
+      background: #1f6feb;
+      color: #fff;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 11px 18px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #388bfd; }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
+    .btn-ghost {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      font-size: 12px;
+    }
+    .btn-ghost:hover { border-color: var(--muted); background: #1e2636; }
+    .probe-result {
+      margin-top: 16px;
+      display: none;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+    .probe-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .pill {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .pill-green { background: var(--green-dim); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+    .pill-amber { background: var(--amber-dim); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+    .pill-red { background: var(--red-dim); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+    .pill-gray { background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+    .code-box {
+      background: #080a0f;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre;
+      color: #c9d1d9;
+      margin-top: 10px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tab {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--panel-alt);
+      color: var(--text);
+      border-color: var(--blue);
+    }
+    .table-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--panel-alt);
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--muted); }
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .progress {
+      height: 8px;
+      background: #1c2433;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 10px 0 22px;
+    }
+    .progress-bar {
+      height: 100%;
+      background: var(--green);
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+    .footer {
+      margin-top: 40px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .holdouts {
+      margin: 14px 0 24px;
+      padding: 14px 16px;
+      background: var(--panel);
+      border: 1px solid rgba(239,68,68,0.35);
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    .holdouts strong { color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand"><span class="dot"></span><span>PQC-Radar</span><span class="muted" style="font-weight:400;font-size:12px;">TLS 1.3 + SSH</span></div>
+      <nav>
+        <a href="#prober">Live Probe</a>
+        <a href="#leaderboard">Top 50</a>
+        <a href="https://github.com/R7lab/pqc-radar" target="_blank" rel="noopener">GitHub CLI</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <h1 id="headline">Loading live Top 50 post-quantum census...</h1>
+      <p>
+        Wire-level <strong>TLS 1.3 ClientHello</strong> (<code>0x11ec X25519MLKEM768</code> vs classical <code>0x001d X25519</code>)
+        and <strong>SSH-2 KEXINIT</strong> probes — zero browser guesses, zero marketing claims, pure Python 3.12 stdlib.
+      </p>
+      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    </section>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">TLS 1.3 PQC Ready</div>
+        <div class="kpi-val" id="kpiRate" style="color:var(--green);">—</div>
+        <div class="kpi-sub" id="kpiCount">Top 50 sites</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Classical Holdouts</div>
+        <div class="kpi-val" id="kpiHoldouts" style="color:var(--red);">—</div>
+        <div class="kpi-sub">Still on <code>0x001d X25519</code></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Protocol Inversions</div>
+        <div class="kpi-val" id="kpiInversions" style="color:var(--amber);">—</div>
+        <div class="kpi-sub">SSH PQC / HTTPS Classical</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Live Wire Probes</div>
+        <div class="kpi-val" id="kpiProbes" style="color:var(--blue);">—</div>
+        <div class="kpi-sub" id="kpiVisitors">Anonymous telemetry</div>
+      </div>
+    </div>
+
+    <div id="diffBanner" class="diff-banner"></div>
+    <div id="holdoutBox" class="holdouts" style="display:none;"></div>
+
+    <section class="prober-box" id="prober">
+      <div class="prober-title">Check any domain in 2 seconds (no signup)</div>
+      <form class="prober-form" id="probeForm">
+        <input class="prober-input" id="hostInput" type="text" placeholder="github.com, stripe.com, yourcompany.com" autocomplete="off" spellcheck="false" />
+        <button class="btn" id="probeBtn" type="submit">Probe Wire</button>
+      </form>
+      <div class="badge-row" style="margin-top:10px;">
+        <span class="muted mono" style="font-size:12px;">Try:</span>
+        <button type="button" class="btn btn-ghost quick" data-host="github.com">github.com</button>
+        <button type="button" class="btn btn-ghost quick" data-host="stripe.com">stripe.com</button>
+        <button type="button" class="btn btn-ghost quick" data-host="openai.com">openai.com</button>
+        <button type="button" class="btn btn-ghost quick" data-host="cloudflare.com">cloudflare.com</button>
+      </div>
+      <div class="probe-result" id="probeResult"></div>
+    </section>
+
+    <section id="leaderboard">
+      <div class="tabs" id="tabs"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Host</th>
+              <th>Category</th>
+              <th>HTTPS Group</th>
+              <th>SSH (:22)</th>
+              <th>Leaf Cert</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="footer">
+      <span id="metaStamp">Captured: —</span>
+      <span>CLI: <code>python3 pqc_audit.py audit-host example.com</code> · <a href="https://github.com/R7lab/pqc-radar" target="_blank" rel="noopener">MIT Open Source</a></span>
+    </div>
+  </div>
+
+  <script>
+    // Replaced with live HTTPS tunnel URL on GitHub Pages; empty string = same-origin server.
+    window.PQC_API_BASE = window.PQC_API_BASE || "";
+    const API_BASE = window.PQC_API_BASE.replace(/\/+$/, "");
+
+    let censusData = null;
+    let activeCat = "ALL";
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function statusPill(row) {
+      const v = row.verdict || {};
+      const sv = v.surface_verdict || "";
+      if (v.https_pqc_ready) {
+        return '<span class="pill pill-green">PQC READY</span>';
+      }
+      if (sv === "PROTOCOL_INVERSION" || (v.ssh_pqc_ready && !v.https_pqc_ready)) {
+        return '<span class="pill pill-amber">INVERSION</span>';
+      }
+      if (row.https && row.https.error) {
+        return '<span class="pill pill-gray">ERROR</span>';
+      }
+      return '<span class="pill pill-red">CLASSICAL</span>';
+    }
+
+    function remediationSnippet(host) {
+      return `# Nginx (requires OpenSSL 3.5+ or oqs-provider)\nssl_protocols TLSv1.3;\nssl_ecdh_curve X25519MLKEM768:X25519;\n\n# Caddy 2.9+ / Go 1.24+\n# X25519MLKEM768 is enabled by default — upgrade binary & restart\n\n# Rust (rustls >= 0.23.22 + aws-lc-rs)\n# Hybrid X25519MLKEM768 is negotiated by default\n\n# Verify locally for ${host}:\npython3 pqc_audit.py audit-host ${host}`;
+    }
+
+    function renderTable() {
+      if (!censusData) return;
+      const tbody = document.getElementById("tbody");
+      const rows = (censusData.hosts || []).filter(r => {
+        if (activeCat === "ALL") return true;
+        if (activeCat === "HOLDOUTS") return !(r.verdict && r.verdict.https_pqc_ready);
+        return r.category === activeCat;
+      });
+      tbody.innerHTML = rows.map(r => {
+        const probe = (r.https && r.https.raw_pqc_probe) || {};
+        const groupId = probe.selected_group_id || "—";
+        const groupName = probe.selected_group || (r.https && r.https.error ? "ERR" : "—");
+        const sshTxt = r.verdict && r.verdict.ssh_reachable
+          ? (r.verdict.ssh_pqc_ready ? '<span style="color:var(--green);">PQC KEX</span>' : '<span style="color:var(--amber);">CLASSICAL</span>')
+          : '<span class="muted">closed</span>';
+        const cert = (r.https && r.https.leaf_cert) || {};
+        const certTxt = cert.curve ? `${cert.curve}` : (cert.pubkey_alg || "—");
+        return `<tr>
+          <td class="mono"><strong>${esc(r.host)}</strong></td>
+          <td class="muted">${esc(r.category || "")}</td>
+          <td class="mono"><span class="muted">${esc(groupId)}</span> ${esc(groupName)}</td>
+          <td class="mono">${sshTxt}</td>
+          <td class="mono muted">${esc(certTxt)}</td>
+          <td>${statusPill(r)}</td>
+          <td><button class="btn btn-ghost" onclick="runProbe('${esc(r.host)}')">Re-probe</button></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderCensus(data) {
+      censusData = data;
+      const overall = data.overall || {};
+      const reach = overall.tls_reachable || 0;
+      const ready = overall.tls_pqc_count || 0;
+      const holdouts = (data.hosts || []).filter(h => !(h.verdict && h.verdict.https_pqc_ready)).map(h => h.host);
+      const inv = data.protocol_inversions || [];
+      const pct = reach ? ((ready / reach) * 100).toFixed(1) : "0.0";
+
+      document.getElementById("headline").textContent =
+        `${pct}% of Top ${reach} Sites Already Upgraded to Post-Quantum TLS — ${holdouts.length} Holdouts Remain`;
+      document.getElementById("kpiRate").textContent = `${pct}%`;
+      document.getElementById("kpiCount").textContent = `${ready} / ${reach} negotiated 0x11ec`;
+      document.getElementById("kpiHoldouts").textContent = `${holdouts.length}`;
+      document.getElementById("kpiInversions").textContent = `${inv.length}`;
+      document.getElementById("progressBar").style.width = `${pct}%`;
+      document.getElementById("metaStamp").textContent = `Captured: ${data.captured_at || "—"}`;
+
+      const hBox = document.getElementById("holdoutBox");
+      if (holdouts.length) {
+        hBox.style.display = "block";
+        hBox.innerHTML = `<strong>Wall of Holdouts (${holdouts.length}):</strong> ` +
+          holdouts.map(h => `<a href="#prober" onclick="runProbe('${esc(h)}')">${esc(h)}</a>`).join(" · ");
+      }
+
+      const changes = data.changes_since_baseline || [];
+      const dBanner = document.getElementById("diffBanner");
+      if (changes.length) {
+        dBanner.style.display = "block";
+        dBanner.textContent = `Longitudinal changes since ${(data.baseline_date || "baseline").slice(0, 10)}: ` +
+          changes.map(c => `${c.host} (${c.from} -> ${c.to})`).join(", ");
+      }
+
+      const tabs = document.getElementById("tabs");
+      const cats = ["ALL", "HOLDOUTS", ...Object.keys(data.categories || {})];
+      tabs.innerHTML = cats.map(c => {
+        let label = c;
+        if (c === "ALL") label = `All (${(data.hosts || []).length})`;
+        else if (c === "HOLDOUTS") label = `Holdouts (${holdouts.length})`;
+        else {
+          const s = data.categories[c];
+          label = `${c} (${s.tls_pqc_count}/${s.tls_reachable})`;
+        }
+        return `<button class="tab ${c === activeCat ? "active" : ""}" data-cat="${esc(c)}">${esc(label)}</button>`;
+      }).join("");
+      tabs.querySelectorAll(".tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeCat = btn.dataset.cat;
+          tabs.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b === btn));
+          renderTable();
+        });
+      });
+
+      renderTable();
+    }
+
+    async function loadStats() {
+      if (!API_BASE && location.protocol === "file:") return;
+      try {
+        const res = await fetch(`${API_BASE}/api/stats`);
+        if (!res.ok) return;
+        const st = await res.json();
+        document.getElementById("kpiProbes").textContent = String(st.live_probes || 0);
+        document.getElementById("kpiVisitors").textContent = `${st.unique_visitors || 0} visitors · ${st.badge_renders || 0} badges`;
+      } catch (_) {}
+    }
+
+    async function runProbe(host) {
+      const input = document.getElementById("hostInput");
+      const btn = document.getElementById("probeBtn");
+      const box = document.getElementById("probeResult");
+      if (!host) return;
+      input.value = host;
+      box.style.display = "block";
+      box.innerHTML = `<span class="mono muted">Sending raw TLS 1.3 ClientHello + SSH KEXINIT to ${esc(host)}...</span>`;
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE}/api/probe?host=${encodeURIComponent(host)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          box.innerHTML = `<span class="pill pill-red">ERROR</span> <span class="mono">${esc(data.error || "Probe failed")}</span>`;
+          return;
+        }
+        const h = data.host || host;
+        const probe = (data.https && data.https.raw_pqc_probe) || {};
+        const v = data.verdict || {};
+        const badgeBase = API_BASE || location.origin;
+        const badgeUrl = `${badgeBase}/badge/${encodeURIComponent(h)}.svg`;
+        const mdBadge = `![PQC Status](${badgeUrl})`;
+        const statusWord = v.https_pqc_ready ? "PQC READY (X25519MLKEM768)" : "still on classical X25519";
+        const tweetText = encodeURIComponent(`Just wire-probed ${h} on PQC-Radar: ${statusWord}. Check your domain: ${badgeBase}`);
+
+        box.innerHTML = `
+          <div class="probe-head">
+            <div>
+              <strong class="mono" style="font-size:17px;">${esc(h)}</strong>
+              ${statusPill(data)}
+              ${data.cached ? '<span class="muted mono" style="font-size:11px;">(cached 10m)</span>' : ''}
+            </div>
+            <div class="badge-row" style="margin:0;">
+              <button class="btn btn-ghost" id="copyBadgeBtn" type="button">Copy MD Badge</button>
+              <a class="btn btn-ghost" href="https://x.com/intent/tweet?text=${tweetText}" target="_blank" rel="noopener">Share on X</a>
+            </div>
+          </div>
+          <div class="mono" style="font-size:13px;color:#c9d1d9;">
+            HTTPS: <strong>${esc(probe.selected_group_id || "—")} ${esc(probe.selected_group || (data.https && data.https.error) || "—")}</strong>
+            &nbsp;|&nbsp; SSH: <strong>${v.ssh_reachable ? (v.ssh_pqc_ready ? "PQC KEX" : "CLASSICAL") : "closed"}</strong>
+            ${v.inversion_note ? `<div style="color:var(--amber);margin-top:6px;">${esc(v.inversion_note)}</div>` : ""}
+          </div>
+          <div class="badge-row">
+            <img src="${esc(badgeUrl)}" alt="PQC badge for ${esc(h)}" height="24" />
+            <code class="muted" style="font-size:11px;">${esc(mdBadge)}</code>
+          </div>
+          ${!v.https_pqc_ready ? `<div class="code-box">${esc(remediationSnippet(h))}</div>` : ""}
+        `;
+        const copyBtn = document.getElementById("copyBadgeBtn");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", async () => {
+            try { await navigator.clipboard.writeText(mdBadge); copyBtn.textContent = "Copied!"; }
+            catch (_) { copyBtn.textContent = "Copy failed"; }
+            setTimeout(() => { copyBtn.textContent = "Copy MD Badge"; }, 1800);
+          });
+        }
+        loadStats();
+      } catch (err) {
+        box.innerHTML = `<span class="pill pill-red">NETWORK ERROR</span> <span class="mono">${esc(err.message)}</span>`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("probeForm").addEventListener("submit", e => {
+      e.preventDefault();
+      runProbe(document.getElementById("hostInput").value.trim());
+    });
+    document.querySelectorAll(".quick").forEach(b => {
+      b.addEventListener("click", () => runProbe(b.dataset.host));
+    });
+
+    async function boot() {
+      let data = null;
+      try {
+        const res = await fetch(`${API_BASE}/api/census`);
+        if (res.ok) data = await res.json();
+      } catch (_) {}
+      if (!data) {
+        try {
+          const fallback = await fetch("./census.json");
+          if (fallback.ok) data = await fallback.json();
+        } catch (_) {}
+      }
+      if (data) renderCensus(data);
+      else document.getElementById("headline").textContent = "Unable to load census data.";
+      loadStats();
+    }
+    boot();
+  </script>
+</body>
+</html>
