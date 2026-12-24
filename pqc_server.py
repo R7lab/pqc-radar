@@ -339,6 +339,16 @@ def create_server(
     cache = TTLCache()
     limiter = RateLimiter()
     telemetry = TelemetryStore(telemetry_db)
+    census_hosts: dict[str, dict[str, Any]] = {}
+    if census_path.exists():
+        try:
+            c_raw = json.loads(census_path.read_text(encoding="utf-8"))
+            for row in c_raw.get("hosts", []):
+                h_key = str(row.get("host") or "").strip().lower()
+                if h_key:
+                    census_hosts[h_key] = row
+        except Exception:  # noqa: BLE001
+            pass
 
     class PqcRadarHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
@@ -508,7 +518,14 @@ def create_server(
                     )
                     return
                 try:
-                    result, _ = self._probe_with_cache(clean_host, client_ip)
+                    cached = cache.get(clean_host)
+                    want_fresh = (qs.get("fresh") or ["0"])[0] == "1"
+                    if cached is not None:
+                        result = cached
+                    elif not want_fresh and clean_host in census_hosts:
+                        result = census_hosts[clean_host]
+                    else:
+                        result, _ = self._probe_with_cache(clean_host, client_ip)
                 except RuntimeError:
                     self._send_bytes(
                         HTTPStatus.TOO_MANY_REQUESTS,
