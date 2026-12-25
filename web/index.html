@@ -503,6 +503,35 @@
       font-size: 11px;
       min-height: 16px;
     }
+    .host-link {
+      color: var(--text);
+      text-decoration: none;
+    }
+    .host-link:hover {
+      color: var(--blue);
+      text-decoration: underline;
+    }
+    .site-dir {
+      margin-top: 24px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+    }
+    .site-dir-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+    .site-dir-links a {
+      color: #b7c2cf;
+    }
+    .site-dir-links a:hover {
+      color: var(--green);
+    }
   </style>
 </head>
 <body>
@@ -511,9 +540,10 @@
       <div class="brand"><span class="dot"></span><span>PQC-Radar</span><span class="muted" style="font-weight:400;font-size:12px;">TLS 1.3 + SSH</span></div>
       <nav>
         <a href="https://pqc.r7ai.xyz" class="nav-active" aria-current="page">PQC-Radar</a>
-        <a href="https://r7ai.xyz/geo">GEO/AEO Auditor</a>
-        <a href="https://r7ai.xyz/arb">PM Arb Radar</a>
-        <a href="https://github.com/R7lab/r7lab-mcp-actors" target="_blank" rel="noopener">MCP Hub</a>
+        <a href="https://r7ai.xyz/geo">GEO/AEO</a>
+        <a href="https://r7ai.xyz/arb">PM Arb</a>
+        <a href="https://r7ai.xyz/mrr">MRR Deals</a>
+        <a href="https://r7ai.xyz/mcp">Live MCP</a>
         <a href="https://github.com/R7lab/pqc-radar" class="nav-star" target="_blank" rel="noopener">&#9733; GitHub</a>
       </nav>
     </header>
@@ -642,9 +672,65 @@
       </div>
     </section>
 
+    <section class="site-dir" id="reports" aria-label="Top 50 Post-Quantum TLS 1.3 Audit Report Directory">
+      <h2 class="section-h2">Top 50 Domain Post-Quantum TLS 1.3 &amp; SSH Audit Reports</h2>
+      <div class="site-dir-links">
+        <a href="/site/openai.com">openai.com</a>
+        <a href="/site/anthropic.com">anthropic.com</a>
+        <a href="/site/deepmind.google">deepmind.google</a>
+        <a href="/site/huggingface.co">huggingface.co</a>
+        <a href="/site/mistral.ai">mistral.ai</a>
+        <a href="/site/x.ai">x.ai</a>
+        <a href="/site/perplexity.ai">perplexity.ai</a>
+        <a href="/site/cursor.com">cursor.com</a>
+        <a href="/site/vercel.com">vercel.com</a>
+        <a href="/site/replicate.com">replicate.com</a>
+        <a href="/site/coinbase.com">coinbase.com</a>
+        <a href="/site/binance.com">binance.com</a>
+        <a href="/site/kraken.com">kraken.com</a>
+        <a href="/site/okx.com">okx.com</a>
+        <a href="/site/deribit.com">deribit.com</a>
+        <a href="/site/polymarket.com">polymarket.com</a>
+        <a href="/site/hyperliquid.xyz">hyperliquid.xyz</a>
+        <a href="/site/etherscan.io">etherscan.io</a>
+        <a href="/site/ledger.com">ledger.com</a>
+        <a href="/site/uniswap.org">uniswap.org</a>
+        <a href="/site/cloudflare.com">cloudflare.com</a>
+        <a href="/site/github.com">github.com</a>
+        <a href="/site/gitlab.com">gitlab.com</a>
+        <a href="/site/aws.amazon.com">aws.amazon.com</a>
+        <a href="/site/cloud.google.com">cloud.google.com</a>
+        <a href="/site/azure.microsoft.com">azure.microsoft.com</a>
+        <a href="/site/stripe.com">stripe.com</a>
+        <a href="/site/supabase.com">supabase.com</a>
+        <a href="/site/fastly.com">fastly.com</a>
+        <a href="/site/npmjs.org">npmjs.org</a>
+        <a href="/site/google.com">google.com</a>
+        <a href="/site/apple.com">apple.com</a>
+        <a href="/site/microsoft.com">microsoft.com</a>
+        <a href="/site/meta.com">meta.com</a>
+        <a href="/site/x.com">x.com</a>
+        <a href="/site/reddit.com">reddit.com</a>
+        <a href="/site/news.ycombinator.com">news.ycombinator.com</a>
+        <a href="/site/discord.com">discord.com</a>
+        <a href="/site/slack.com">slack.com</a>
+        <a href="/site/notion.so">notion.so</a>
+        <a href="/site/jpmorganchase.com">jpmorganchase.com</a>
+        <a href="/site/goldmansachs.com">goldmansachs.com</a>
+        <a href="/site/visa.com">visa.com</a>
+        <a href="/site/paypal.com">paypal.com</a>
+        <a href="/site/wise.com">wise.com</a>
+        <a href="/site/naver.com">naver.com</a>
+        <a href="/site/kakao.com">kakao.com</a>
+        <a href="/site/toss.im">toss.im</a>
+        <a href="/site/samsung.com">samsung.com</a>
+        <a href="/site/upbit.com">upbit.com</a>
+      </div>
+    </section>
+
     <div class="footer">
       <span id="metaStamp">Captured: —</span>
-      <span>More by R7Lab: <a href="https://r7ai.xyz/geo">GEO/AEO Auditor</a> · <a href="https://r7ai.xyz/arb">PM Arb Radar</a> · <a href="https://github.com/R7lab/r7lab-mcp-actors" target="_blank" rel="noopener">MCP Hub</a> · <a href="https://apify.com/r7lab" target="_blank" rel="noopener">Apify Store</a> · <a href="https://github.com/R7lab/pqc-radar" target="_blank" rel="noopener">MIT CLI &amp; Action</a></span>
+      <span>More by R7Lab: <a href="https://r7ai.xyz/geo">GEO/AEO</a> · <a href="https://r7ai.xyz/arb">PM Arb</a> · <a href="https://r7ai.xyz/mrr">MRR Deals</a> · <a href="https://r7ai.xyz/mcp">Live MCP</a> · <a href="https://github.com/R7lab/r7lab-mcp-actors" target="_blank" rel="noopener">MCP Hub</a> · <a href="https://apify.com/r7lab" target="_blank" rel="noopener">Apify Store</a> · <a href="https://github.com/R7lab/pqc-radar" target="_blank" rel="noopener">MIT CLI &amp; Action</a></span>
     </div>
   </div>
 
@@ -782,8 +868,11 @@
           .filter(([name, ok]) => ok && name !== groupName)
           .map(([name]) => `<span class="pill pill-gray" style="font-size:10px;padding:1px 5px;margin-left:4px;">+${esc(name)}</span>`)
           .join("");
+        const siteHref = API_BASE
+          ? `${API_BASE}/site/${encodeURIComponent(r.host)}`
+          : `/site/${encodeURIComponent(r.host)}`;
         return `<tr>
-          <td class="mono"><strong>${esc(r.host)}</strong></td>
+          <td class="mono"><a class="host-link" href="${esc(siteHref)}"><strong>${esc(r.host)}</strong></a></td>
           <td class="muted">${esc(r.category || "")}</td>
           <td class="mono"><span class="muted">${esc(groupId)}</span> ${esc(groupName)}${extraGroups}</td>
           <td class="mono">${sshTxt}</td>
@@ -913,6 +1002,9 @@
         const badgeUrl = `${badgeBase}/badge/${encodeURIComponent(h)}.svg`;
         const publicBadgeUrl = `${publicBase}/badge/${encodeURIComponent(h)}.svg`;
         const referralUrl = `${publicBase}/?host=${encodeURIComponent(h)}`;
+        const siteReportUrl = API_BASE
+          ? `${API_BASE}/site/${encodeURIComponent(h)}`
+          : `/site/${encodeURIComponent(h)}`;
         const geoAuditUrl = `https://r7ai.xyz/geo?host=${encodeURIComponent(h)}`;
         const mdBadge = `[![PQC Status](${publicBadgeUrl})](${referralUrl})`;
         const ciYaml = ciActionSnippet(h, Boolean(v.ssh_reachable));
@@ -931,6 +1023,7 @@
               ${data.cached ? '<span class="muted mono" style="font-size:11px;">(cached)</span>' : ''}
             </div>
             <div class="badge-row" style="margin:0;">
+              <a class="btn btn-ghost" href="${esc(siteReportUrl)}">Full Report &rarr;</a>
               <button class="btn btn-ghost" id="copyBadgeBtn" type="button">Copy MD Badge</button>
               <a class="btn btn-ghost" href="https://x.com/intent/tweet?text=${tweetText}" target="_blank" rel="noopener">Share on X</a>
             </div>

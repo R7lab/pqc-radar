@@ -3,6 +3,8 @@
 
 Serves:
   - GET /                    -> web/index.html
+  - GET /site/<host>         -> Programmatic SSR Post-Quantum TLS 1.3 & SSH Audit Report
+  - GET /sitemap.xml         -> Dynamic XML sitemap (5 core R7Lab URLs + 50 Top-50 /site/<host> pages)
   - GET /healthz             -> {"ok": true}
   - GET /api/census          -> data/pqc_top50_census_latest.json
   - GET /api/probe?host=...  -> SSRF-hardened live TLS 1.3 + SSH PQC probe
@@ -19,6 +21,7 @@ from collections import OrderedDict, deque
 import contextlib
 from datetime import datetime, timezone
 import hashlib
+import html as html_mod
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ipaddress
@@ -33,7 +36,7 @@ import sys
 import threading
 import time
 from typing import Any, Callable
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 import xml.sax.saxutils as saxutils
 
 import pqc_audit
@@ -50,6 +53,51 @@ HOSTNAME_RE = re.compile(
 )
 IP_LITERAL_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
 BADGE_PATH_RE = re.compile(r"^/badge/([^/]+)\.svg$")
+SITE_PATH_RE = re.compile(r"^/site/([^/]+)/?$")
+
+PQ_GROUPS_SPEC: tuple[tuple[str, str, str, str], ...] = (
+    (
+        "X25519MLKEM768",
+        "0x11ec",
+        "Hybrid X25519 + ML-KEM-768",
+        "RFC 10024 default across Chrome, Firefox, Cloudflare, and Go 1.24+",
+    ),
+    (
+        "SecP256r1MLKEM768",
+        "0x11eb",
+        "Hybrid P-256 + ML-KEM-768",
+        "NIST P-256 hybrid (preferred by Microsoft Schannel)",
+    ),
+    (
+        "SecP384r1MLKEM1024",
+        "0x11ed",
+        "Hybrid P-384 + ML-KEM-1024",
+        "NSA CNSA 2.0 high-assurance hybrid key exchange",
+    ),
+    (
+        "MLKEM768",
+        "0x0201",
+        "Pure ML-KEM-768",
+        "Standalone NIST FIPS 203 Level 3 (non-hybrid)",
+    ),
+    (
+        "MLKEM1024",
+        "0x0202",
+        "Pure ML-KEM-1024",
+        "Standalone NIST FIPS 203 Level 5 (non-hybrid)",
+    ),
+)
+
+NOTABLE_SIBLING_HOSTS: tuple[str, ...] = (
+    "github.com",
+    "microsoft.com",
+    "binance.com",
+    "stripe.com",
+    "openai.com",
+    "cloudflare.com",
+    "toss.im",
+    "okx.com",
+)
 
 CACHE_TTL_SECONDS = 600.0
 PREWARM_TTL_SECONDS = 1800.0
@@ -246,16 +294,17 @@ class TelemetryStore:
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_db()
 
-    def _connect(self) -> sqlite3.Connection:
+    def _connect(self, set_wal: bool = False) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self._db_path), timeout=5.0)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA busy_timeout=5000;")
-        conn.execute("PRAGMA journal_mode=WAL;")
+        if set_wal:
+            conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA synchronous=NORMAL;")
         return conn
 
     def _init_db(self) -> None:
-        with self._lock, contextlib.closing(self._connect()) as conn:
+        with self._lock, contextlib.closing(self._connect(set_wal=True)) as conn:
             with conn:
                 conn.execute(
                     """
@@ -432,19 +481,23 @@ class ReusableThreadingHTTPServer(ThreadingHTTPServer):
 
 
 LLMS_TXT_BYTES = (
-    "# R7Lab — Post-Quantum TLS 1.3, AI Search Readiness & Prediction Market Infra\n\n"
+    "# R7Lab — Post-Quantum TLS 1.3, AI Search Readiness, Prediction Market Arb & MRR Infra\n\n"
     "> Live RFC 8446 §4.2.8 5-group Post-Quantum TLS 1.3 (ML-KEM / RFC 10024) wire prober, "
-    "AI Search Readiness (GEO/AEO + /llms.txt) auditor, live prediction market arbitrage radar, "
-    "and 256MB pure-HTTP Apify MCP tools.\n\n"
+    "50+ programmatic host audit pages (/site/<host>), AI Search Readiness (GEO/AEO + /llms.txt) auditor, "
+    "live prediction market arbitrage radar, verified SaaS MRR deal radar, and live Streamable-HTTP MCP server.\n\n"
     "## Live Web Tools\n"
     "- [PQC-Radar Live Prober & Top-50 Leaderboard](https://pqc.r7ai.xyz): "
-    "Wire-level TLS 1.3 ML-KEM & SSH KEXINIT auditor, SVG badges, and regression alerts.\n"
+    "Wire-level TLS 1.3 ML-KEM & SSH KEXINIT auditor, SVG badges, regression alerts, and per-domain SSR reports at `https://pqc.r7ai.xyz/site/<host>`.\n"
     "- [AI Search Readiness & GEO/AEO Auditor](https://r7ai.xyz/geo): "
     "Instant /llms.txt, 10-bot AI crawler robots.txt, Schema.org JSON-LD & PQC TLS 1.3 domain audit.\n"
     "- [PM Arb Radar](https://r7ai.xyz/arb): "
     "Live Kalshi × Polymarket × Manifold cross-venue spread scanner & API.\n"
+    "- [MRR Deals Radar](https://r7ai.xyz/mrr): "
+    "Verified SaaS revenue & acquisition multiples radar powered by TrustMRR signals.\n"
+    "- [Live Remote MCP Server](https://r7ai.xyz/mcp): "
+    "Streamable-HTTP MCP endpoint published in the Official MCP Registry (`io.github.R7lab/r7lab-mcp-actors`).\n"
     "- [Full Machine-Readable Documentation (/llms-full.txt)](https://pqc.r7ai.xyz/llms-full.txt): "
-    "Complete Top-50 census data, RFC 8446 HRR methodology, CLI/GitHub Action usage, and MCP endpoints.\n\n"
+    "Complete Top-50 census data, `/site/<host>` audit URLs, RFC 8446 HRR methodology, CLI/GitHub Action usage, and MCP endpoints.\n\n"
     "## Open Source & MCP Ecosystem\n"
     "- [R7lab/pqc-radar](https://github.com/R7lab/pqc-radar): "
     "Zero-dependency Python 3.12 CLI and GitHub Action (`R7lab/pqc-radar@v1`).\n"
@@ -456,9 +509,10 @@ LLMS_TXT_BYTES = (
 
 LLMS_FULL_TXT_BYTES = (
     "# R7Lab PQC-Radar & AI Infrastructure — Full Reference (/llms-full.txt)\n\n"
-    "> Complete machine-readable summary of PQC-Radar (https://pqc.r7ai.xyz), Top-50 Post-Quantum TLS 1.3 census, "
-    "RFC 8446 §4.2.8 empty-key_share HelloRetryRequest wire probing methodology, CLI & GitHub Action CI gate, "
-    "GEO/AEO Auditor (https://r7ai.xyz/geo), PM Arb Radar (https://r7ai.xyz/arb), and MCP endpoints.\n\n"
+    "> Complete machine-readable summary of PQC-Radar (https://pqc.r7ai.xyz), 50+ per-domain SSR audit reports "
+    "(https://pqc.r7ai.xyz/site/<host>), Top-50 Post-Quantum TLS 1.3 census, RFC 8446 §4.2.8 empty-key_share "
+    "HelloRetryRequest wire probing methodology, CLI & GitHub Action CI gate, GEO/AEO Auditor (https://r7ai.xyz/geo), "
+    "PM Arb Radar (https://r7ai.xyz/arb), MRR Deals Radar (https://r7ai.xyz/mrr), and Live MCP (https://r7ai.xyz/mcp).\n\n"
     "## 1. Top-50 Post-Quantum TLS 1.3 Wire Census (Dec 2026)\n"
     "- **Overall TLS 1.3 PQC Adoption**: 46 / 50 (92.0%) accept hybrid ML-KEM (`X25519MLKEM768`, `0x11ec`, RFC 10024).\n"
     "- **5-Group ML-KEM Matrix**:\n"
@@ -468,9 +522,9 @@ LLMS_FULL_TXT_BYTES = (
     "  - Pure `MLKEM1024` (`0x0202`): 3 / 50 (6.0%) — `google.com`, `cloud.google.com`, `deepmind.google`\n"
     "  - Pure `MLKEM768` (`0x0201`): 0 / 50 (0.0%)\n"
     "- **Remaining 4 Classical Holdouts**:\n"
-    "  - `github.com`: Protocol inversion — SSH `:22` negotiates hybrid PQC KEX, while HTTPS `:443`, `api.github.com`, and `ghcr.io` stay classical `X25519` (`raw.githubusercontent.com`, `gitlab.com`, `bitbucket.org` are PQC on HTTPS).\n"
-    "  - `okx.com`: TLS 1.3 classical `X25519` (`www.okx.com` supports `0x11ec`).\n"
-    "  - `toss.im` and `samsung.com`: TLS 1.2 legacy only (fatal alert 40 `handshake_failure` on TLS 1.3 ClientHello).\n"
+    "  - `github.com` ([report](https://pqc.r7ai.xyz/site/github.com)): Protocol inversion — SSH `:22` negotiates hybrid PQC KEX, while HTTPS `:443`, `api.github.com`, and `ghcr.io` stay classical `X25519` (`raw.githubusercontent.com`, `gitlab.com`, `bitbucket.org` are PQC on HTTPS).\n"
+    "  - `okx.com` ([report](https://pqc.r7ai.xyz/site/okx.com)): TLS 1.3 classical `X25519` (`www.okx.com` supports `0x11ec`).\n"
+    "  - `toss.im` ([report](https://pqc.r7ai.xyz/site/toss.im)) and `samsung.com` ([report](https://pqc.r7ai.xyz/site/samsung.com)): TLS 1.2 legacy only (fatal alert 40 `handshake_failure` on TLS 1.3 ClientHello).\n"
     "- **40-API / Registry Audit Highlights**: 10 / 10 major AI APIs accept `X25519MLKEM768`; `registry-1.docker.io` adds CNSA 2.0 `0x11ed`.\n\n"
     "## 2. RFC 8446 §4.2.8 Empty-`key_share` HRR Probing Methodology\n"
     "- Naive PQC scanners that send synthetic all-zero `ML-KEM-768` key shares trigger `fatal alert 47 (illegal_parameter)` on strict TLS 1.3 stacks such as `microsoft.com`, producing false classical readings.\n"
@@ -478,7 +532,8 @@ LLMS_FULL_TXT_BYTES = (
     "- Compliant TLS 1.3 servers respond with a `HelloRetryRequest` naming their preferred `NamedGroup` (`0x11ec`, `0x11eb`, `0x11ed`, `0x0201`, `0x0202`), allowing pure Python 3.12 stdlib sockets to probe all 5 ML-KEM codepoints independently without OpenSSL 3.5 locally.\n"
     "- Parallel SSH `:22` `SSH_MSG_KEXINIT` probing detects `mlkem768x25519-sha256` and `sntrup761x25519-sha512@openssh.com` with a strict 1.2s single-address connect cap.\n"
     "- **Scope Limits**: External wire KEX, leaf X.509 certificate metadata, and public SSH `:22` only; CDN-to-origin hops and future WebPKI post-quantum signatures are outside external wire visibility.\n\n"
-    "## 3. Live API, CLI & GitHub Action CI Gate\n"
+    "## 3. Programmatic SSR Host Reports (`/site/<host>`), Live API, CLI & GitHub Action CI Gate\n"
+    "- **Per-Domain SSR Audit Report Pages**: `GET https://pqc.r7ai.xyz/site/<host>` — instant server-rendered 5-group ML-KEM matrix, leaf cert expiry, SSH `:22` KEX audit, SVG badge, and copyable CI YAML for every Top-50 domain (e.g. `https://pqc.r7ai.xyz/site/github.com`, `https://pqc.r7ai.xyz/site/binance.com`, `https://pqc.r7ai.xyz/site/microsoft.com`, `https://pqc.r7ai.xyz/site/stripe.com`, `https://pqc.r7ai.xyz/site/openai.com`) and any valid public hostname.\n"
     "- **Live Wire Probe API**: `GET https://pqc.r7ai.xyz/api/probe?host=<domain>` (SSRF-hardened, 10m cache, Top-50 pre-warmed)\n"
     "- **Top-50 Census JSON**: `GET https://pqc.r7ai.xyz/api/census`\n"
     "- **Embeddable Live SVG Badge**: `GET https://pqc.r7ai.xyz/badge/<domain>.svg`\n"
@@ -489,23 +544,978 @@ LLMS_FULL_TXT_BYTES = (
     "  - `python3 pqc_audit.py scan /path/to/repo`\n"
     "  - `python3 pqc_audit.py ci-gate --hosts \"yourdomain.com\" --require-https-pqc --fail-on-inversion --min-cert-days 14`\n"
     "- **GitHub Action**: `uses: R7lab/pqc-radar@v1` (supports `hosts`, `require-https-pqc`, `require-cnsa2`, `fail-on-inversion`, `check-ssh`, `min-cert-days`, `scan-path`, `max-hndl`).\n\n"
-    "## 4. R7Lab Ecosystem: GEO/AEO Auditor, PM Arb Radar & MCP Tools\n"
+    "## 4. R7Lab Ecosystem: GEO/AEO Auditor, PM Arb Radar, MRR Deals & Live MCP\n"
     "- **GEO/AEO & AI Search Readiness Auditor**: [https://r7ai.xyz/geo](https://r7ai.xyz/geo) (`GET https://r7ai.xyz/geo/api/audit?host=<domain>`, SVG badge `/geo/badge/<domain>.svg`). Scores `/llms.txt` (with soft-404 rejection), 10-bot `robots.txt` AI crawler policy, Schema.org JSON-LD, RAG text extractability, and ML-KEM TLS 1.3.\n"
     "- **PM Arb Radar**: [https://r7ai.xyz/arb](https://r7ai.xyz/arb) — Live cross-venue Kalshi × Polymarket × Manifold prediction market spread scanner.\n"
-    "- **Remote MCP Endpoint**: `https://r7ai.xyz/mcp` and Apify MCP (`https://mcp.apify.com/?actors=r7lab/geo-aeo-llms-auditor`).\n"
+    "- **MRR Deals Radar**: [https://r7ai.xyz/mrr](https://r7ai.xyz/mrr) — Verified SaaS MRR & micro-acquisition deals radar powered by TrustMRR signals.\n"
+    "- **Live Remote MCP Endpoint**: [https://r7ai.xyz/mcp](https://r7ai.xyz/mcp) (Official MCP Registry `io.github.R7lab/r7lab-mcp-actors`) and Apify MCP (`https://mcp.apify.com/?actors=r7lab/geo-aeo-llms-auditor`).\n"
     "- **Source & Apify Store**: [https://github.com/R7lab/pqc-radar](https://github.com/R7lab/pqc-radar) · [https://github.com/R7lab/r7lab-mcp-actors](https://github.com/R7lab/r7lab-mcp-actors) · [https://apify.com/r7lab](https://apify.com/r7lab)\n"
 ).encode("utf-8")
 
-SITEMAP_XML_BYTES = (
-    '<?xml version="1.0" encoding="UTF-8"?>\n'
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    '  <url><loc>https://pqc.r7ai.xyz/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n'
-    '  <url><loc>https://r7ai.xyz/geo</loc><changefreq>daily</changefreq><priority>0.9</priority></url>\n'
-    '  <url><loc>https://r7ai.xyz/arb</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n'
-    '  <url><loc>https://pqc.r7ai.xyz/llms.txt</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n'
-    '  <url><loc>https://pqc.r7ai.xyz/llms-full.txt</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n'
-    '</urlset>\n'
-).encode("utf-8")
+
+def build_sitemap_xml(host_names: list[str], lastmod: str | None = None) -> bytes:
+    """Build dynamic XML sitemap covering 5 canonical R7Lab endpoints + all /site/<host> pages."""
+    lm_tag = f"<lastmod>{saxutils.escape(lastmod)}</lastmod>" if lastmod else ""
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        f"  <url><loc>https://pqc.r7ai.xyz/</loc>{lm_tag}<changefreq>daily</changefreq><priority>1.0</priority></url>",
+        f"  <url><loc>https://r7ai.xyz/geo</loc>{lm_tag}<changefreq>daily</changefreq><priority>0.9</priority></url>",
+        f"  <url><loc>https://r7ai.xyz/arb</loc>{lm_tag}<changefreq>hourly</changefreq><priority>0.8</priority></url>",
+        f"  <url><loc>https://r7ai.xyz/mrr</loc>{lm_tag}<changefreq>daily</changefreq><priority>0.8</priority></url>",
+        f"  <url><loc>https://r7ai.xyz/mcp</loc>{lm_tag}<changefreq>weekly</changefreq><priority>0.8</priority></url>",
+    ]
+    seen: set[str] = set()
+    for h in host_names:
+        h_clean = str(h).strip().lower()
+        if not h_clean or h_clean in seen:
+            continue
+        seen.add(h_clean)
+        loc = saxutils.escape(f"https://pqc.r7ai.xyz/site/{quote(h_clean, safe='')}")
+        lines.append(
+            f"  <url><loc>{loc}</loc>{lm_tag}<changefreq>daily</changefreq><priority>0.75</priority></url>"
+        )
+    lines.append("</urlset>\n")
+    return "\n".join(lines).encode("utf-8")
+
+
+def site_verdict_meta(result: dict[str, Any]) -> tuple[str, str, str]:
+    """Return (verdict_label, css_pill_class, plain_english_summary) for a host audit result."""
+    verdict = result.get("verdict") or {}
+    https = result.get("https") or {}
+    raw_probe = https.get("raw_pqc_probe") or {}
+    pq_groups = https.get("pq_groups") or {}
+    https_ok = not bool(https.get("error"))
+    https_pqc = bool(verdict.get("https_pqc_ready"))
+    ssh_pqc = bool(verdict.get("ssh_pqc_ready"))
+    sv = str(verdict.get("surface_verdict") or "")
+    proto = str(https.get("protocol") or "")
+    posture = str(https.get("posture") or "")
+    selected_group = str(raw_probe.get("selected_group") or "").strip()
+    selected_id = str(raw_probe.get("selected_group_id") or "").strip()
+
+    if https_pqc:
+        if pq_groups.get("SecP384r1MLKEM1024") or selected_group == "SecP384r1MLKEM1024":
+            return (
+                "CNSA 2.0 0x11ed",
+                "pill-green",
+                f"negotiates hybrid Post-Quantum TLS 1.3 including NSA CNSA 2.0 SecP384r1MLKEM1024 (0x11ed) and prefers {selected_group or 'X25519MLKEM768'} ({selected_id or '0x11ec'})",
+            )
+        return (
+            "PQC READY",
+            "pill-green",
+            f"negotiates hybrid Post-Quantum TLS 1.3 preferring {selected_group or 'X25519MLKEM768'} ({selected_id or '0x11ec'}) against Harvest-Now-Decrypt-Later (HNDL) capture",
+        )
+    if sv == "PROTOCOL_INVERSION" or (ssh_pqc and not https_pqc):
+        return (
+            "PROTOCOL INVERSION",
+            "pill-amber",
+            f"exhibits a protocol inversion: public SSH (:22) negotiates hybrid post-quantum KEX while HTTPS (:443) stays on classical {selected_group or proto or 'X25519'} ({selected_id or '0x001d'})",
+        )
+    if not https_ok:
+        return (
+            "UNREACHABLE",
+            "pill-gray",
+            f"could not complete an external TLS handshake ({https.get('error')})",
+        )
+    if proto == "TLSv1.2" or posture == "TLS12_LEGACY_ONLY":
+        alert_desc = ""
+        if raw_probe.get("tls_alert"):
+            alert_desc = f" (fatal alert {raw_probe.get('alert_code')} {raw_probe.get('alert_description')})"
+        return (
+            "TLS 1.2 ONLY",
+            "pill-red",
+            f"terminates on legacy TLS 1.2 only{alert_desc} and does not negotiate TLS 1.3 or ML-KEM post-quantum key exchange",
+        )
+    if selected_group and selected_group != "X25519":
+        return (
+            f"CLASSICAL {selected_group}",
+            "pill-red",
+            f"speaks TLS 1.3 but negotiates classical {selected_group} ({selected_id or 'classical'}) with all 5 ML-KEM post-quantum groups rejected",
+        )
+    return (
+        "CLASSICAL X25519",
+        "pill-red",
+        f"speaks TLS 1.3 but negotiates classical X25519 ({selected_id or '0x001d'}) with all 5 ML-KEM post-quantum groups unsupported",
+    )
+
+
+def _select_sibling_hosts(
+    clean_host: str,
+    category: str | None,
+    census_hosts_ordered: list[str],
+    census_hosts_map: dict[str, dict[str, Any]],
+    limit: int = 6,
+) -> list[dict[str, Any]]:
+    """Select 6 distinct Top-50 sibling hosts blending same-category peers + notable holdouts/benchmarks."""
+    picked: list[str] = []
+    seen: set[str] = {clean_host}
+    notable_core = ("github.com", "microsoft.com", "binance.com", "stripe.com")
+    notable_core_set = set(notable_core)
+
+    # First include 2-3 same-category non-core peers so category internal links stay strong.
+    same_cat_quota = 3 if clean_host in notable_core_set else 2
+    if category:
+        for h in census_hosts_ordered:
+            if len(picked) >= same_cat_quota:
+                break
+            if h in seen or h in notable_core_set:
+                continue
+            row = census_hosts_map.get(h)
+            if row and row.get("category") == category:
+                picked.append(h)
+                seen.add(h)
+
+    # Ensure key notable holdouts / landmark benchmarks are always cross-linked.
+    for h in NOTABLE_SIBLING_HOSTS:
+        if len(picked) >= limit:
+            break
+        if h not in seen and h in census_hosts_map:
+            picked.append(h)
+            seen.add(h)
+
+    # Backfill from remaining same-category or ordered census hosts if needed.
+    for h in census_hosts_ordered:
+        if len(picked) >= limit:
+            break
+        if h not in seen and h in census_hosts_map:
+            picked.append(h)
+            seen.add(h)
+
+    return [census_hosts_map[h] for h in picked[:limit]]
+
+
+def _build_ci_yaml_snippet(host: str, ssh_reachable: bool) -> str:
+    lines = [
+        "- uses: R7lab/pqc-radar@v1",
+        "  with:",
+        f'    hosts: "{host}"',
+        '    require-https-pqc: "true"',
+        '    fail-on-inversion: "true"',
+    ]
+    if ssh_reachable:
+        lines.append('    check-ssh: "true"')
+    lines.append('    min-cert-days: "14"')
+    return "\n".join(lines)
+
+
+def _build_remediation_snippet(host: str) -> str:
+    return (
+        "# Nginx (OpenSSL 3.5+ or oqs-provider)\n"
+        "ssl_protocols TLSv1.3;\n"
+        "ssl_ecdh_curve X25519MLKEM768:X25519;\n\n"
+        "# Caddy 2.9+ / Go 1.24+\n"
+        "# X25519MLKEM768 is enabled by default — upgrade binary & reload\n\n"
+        f"# Verify locally from CLI:\npython3 pqc_audit.py audit-host {host}"
+    )
+
+
+def render_site_report_html(
+    host: str,
+    result: dict[str, Any],
+    *,
+    census_hosts_ordered: list[str],
+    census_hosts_map: dict[str, dict[str, Any]],
+    change_entry: dict[str, Any] | None = None,
+    baseline_date: str | None = None,
+    captured_at: str | None = None,
+) -> str:
+    """Render a fast, self-contained SSR SEO HTML audit page for /site/<host>."""
+    esc = lambda s: html_mod.escape(str(s if s is not None else ""), quote=True)
+    host_q = quote(host, safe="")
+    canonical_url = f"https://pqc.r7ai.xyz/site/{host_q}"
+    reprobe_url = f"https://pqc.r7ai.xyz/?host={host_q}"
+    geo_url = f"https://r7ai.xyz/geo?host={host_q}"
+    badge_rel = f"/badge/{host_q}.svg"
+    badge_abs = f"https://pqc.r7ai.xyz/badge/{host_q}.svg"
+    md_badge = f"[![PQC Status]({badge_abs})]({canonical_url})"
+
+    verdict = result.get("verdict") or {}
+    https = result.get("https") or {}
+    ssh = result.get("ssh") or {}
+    raw_probe = https.get("raw_pqc_probe") or {}
+    pq_groups = https.get("pq_groups") or {}
+    leaf_cert = https.get("leaf_cert") or {}
+    category = result.get("category") or (census_hosts_map.get(host) or {}).get("category")
+    https_pqc = bool(verdict.get("https_pqc_ready"))
+    ssh_reachable = bool(verdict.get("ssh_reachable") or ssh.get("banner"))
+    ssh_pqc = bool(verdict.get("ssh_pqc_ready"))
+    inversion_note = verdict.get("inversion_note")
+
+    verdict_label, verdict_pill_cls, summary_clause = site_verdict_meta(result)
+    selected_group = str(raw_probe.get("selected_group") or "").strip()
+    selected_id = str(raw_probe.get("selected_group_id") or "").strip()
+    protocol = str(https.get("protocol") or "—")
+    posture = str(https.get("posture") or "—")
+    cipher_id = str(raw_probe.get("cipher_id") or https.get("cipher") or "—")
+    peer_sig = str(https.get("peer_sig_type") or "—")
+    audited_at = str(result.get("probed_at") or captured_at or utc_iso())
+
+    # Supported PQ group summary
+    supported_groups = [
+        f"{name} ({code})" for name, code, _, _ in PQ_GROUPS_SPEC if pq_groups.get(name)
+    ]
+    if not supported_groups and https_pqc and selected_group:
+        supported_groups = [f"{selected_group} ({selected_id or 'PQ'})"]
+
+    # Certificate metadata & expiry days
+    cert_days = pqc_audit._extract_cert_days_remaining(leaf_cert)
+    pubkey_alg = str(leaf_cert.get("pubkey_alg") or "—")
+    pubkey_bits = leaf_cert.get("pubkey_bits")
+    cert_curve = leaf_cert.get("curve")
+    cert_sig_alg = str(leaf_cert.get("sig_alg") or "—")
+    cert_not_after = str(leaf_cert.get("not_after") or "—")
+    cert_validity = leaf_cert.get("validity_days")
+    cert_agility = str(leaf_cert.get("pki_agility") or "—")
+    if cert_curve:
+        cert_key_desc = f"{pubkey_alg} ({cert_curve}, {pubkey_bits or 256}-bit)"
+    elif pubkey_bits:
+        cert_key_desc = f"{pubkey_alg} ({pubkey_bits}-bit)"
+    else:
+        cert_key_desc = pubkey_alg
+
+    if isinstance(cert_days, (int, float)):
+        days_cls = "pill-green" if cert_days > 14 else ("pill-amber" if cert_days > 0 else "pill-red")
+        cert_expiry_html = (
+            f'<span class="pill {days_cls}">{esc(f"{cert_days:.1f} days remaining")}</span>'
+            f' <span class="muted">({esc(cert_not_after)})</span>'
+        )
+        cert_expiry_plain = f"{cert_days:.1f} days remaining (expires {cert_not_after})"
+    else:
+        cert_expiry_html = f'<span class="muted">{esc(cert_not_after)}</span>'
+        cert_expiry_plain = cert_not_after
+
+    # SSH summary
+    ssh_pqc_kex = ssh.get("pqc_kex") or []
+    ssh_legacy_keys = ssh.get("legacy_host_keys") or []
+    ssh_banner = str(ssh.get("banner") or "")
+    if ssh_reachable:
+        ssh_pill_cls = "pill-green" if ssh_pqc else "pill-amber"
+        ssh_status_text = "PQC KEX READY" if ssh_pqc else "CLASSICAL SSH"
+        ssh_detail_plain = (
+            f"SSH :22 is open ({ssh_banner or 'SSH-2'}) and supports hybrid PQC KEX ({', '.join(ssh_pqc_kex)})"
+            if ssh_pqc
+            else f"SSH :22 is open ({ssh_banner or 'SSH-2'}) with classical KEX only"
+        )
+    else:
+        ssh_pill_cls = "pill-gray"
+        ssh_status_text = "PORT 22 CLOSED"
+        ssh_detail_plain = "Public SSH :22 is closed or filtered."
+
+    # SEO Title & Meta Description
+    page_title = f"Does {host} Support Post-Quantum TLS 1.3 (ML-KEM)? — PQC-Radar"
+    meta_desc = (
+        f"Wire-level Post-Quantum TLS 1.3 (ML-KEM / RFC 10024) and SSH audit for {host}: "
+        f"{verdict_label}. {host} {summary_clause}. Leaf cert: {cert_key_desc}; {ssh_detail_plain}"
+    )[:300]
+
+    # Domain-specific FAQ Q&As (both visible HTML and FAQPage JSON-LD)
+    faq_q1 = f"Does {host} support ML-KEM Post-Quantum TLS 1.3?"
+    if https_pqc:
+        groups_txt = ", ".join(supported_groups) if supported_groups else (selected_group or "X25519MLKEM768 (0x11ec)")
+        faq_a1 = (
+            f"Yes. {host} {summary_clause}. Supported ML-KEM groups in our RFC 8446 §4.2.8 "
+            f"empty-key_share HelloRetryRequest wire matrix: {groups_txt}. "
+            f"Negotiated TLS version: {protocol}; leaf certificate: {cert_key_desc} ({cert_expiry_plain})."
+        )
+    else:
+        faq_a1 = (
+            f"No. {host} {summary_clause}. All 5 NIST ML-KEM TLS 1.3 groups "
+            f"(0x11ec, 0x11eb, 0x11ed, 0x0201, 0x0202) are currently unsupported on HTTPS :443. "
+            f"{ssh_detail_plain}"
+        )
+
+    faq_q2 = f"How to monitor {host} for PQC regressions in CI?"
+    faq_a2 = (
+        f"Add the MIT-licensed R7lab/pqc-radar@v1 GitHub Action with hosts: \"{host}\", "
+        f"require-https-pqc: \"true\", fail-on-inversion: \"true\", and min-cert-days: \"14\" "
+        f"to catch CDN, WAF, or load-balancer changes that silently downgrade {host} from ML-KEM back to classical TLS."
+    )
+
+    json_ld_obj = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "TechArticle",
+                "headline": f"Post-Quantum TLS 1.3 & SSH Audit: {host}",
+                "description": meta_desc,
+                "url": canonical_url,
+                "mainEntityOfPage": canonical_url,
+                "datePublished": (baseline_date or audited_at),
+                "dateModified": audited_at,
+                "image": "https://pqc.r7ai.xyz/og.png",
+                "about": "Post-Quantum Cryptography, TLS 1.3, ML-KEM, RFC 10024, SSH KEXINIT",
+                "author": {
+                    "@type": "Organization",
+                    "name": "R7Lab",
+                    "url": "https://pqc.r7ai.xyz",
+                },
+                "publisher": {
+                    "@type": "Organization",
+                    "name": "R7Lab",
+                    "url": "https://pqc.r7ai.xyz",
+                },
+            },
+            {
+                "@type": "FAQPage",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": faq_q1,
+                        "acceptedAnswer": {"@type": "Answer", "text": faq_a1},
+                    },
+                    {
+                        "@type": "Question",
+                        "name": faq_q2,
+                        "acceptedAnswer": {"@type": "Answer", "text": faq_a2},
+                    },
+                ],
+            },
+        ],
+    }
+    json_ld_str = json.dumps(json_ld_obj, ensure_ascii=False, indent=2).replace("</", "<\\/")
+
+    # Build 5-group PQ matrix rows
+    matrix_rows_html: list[str] = []
+    for g_name, g_code, g_label, g_note in PQ_GROUPS_SPEC:
+        is_supported = bool(pq_groups.get(g_name)) or (https_pqc and selected_group == g_name)
+        is_preferred = selected_group == g_name
+        status_badge = (
+            '<span class="pill pill-green">SUPPORTED</span>'
+            if is_supported
+            else '<span class="pill pill-gray">NOT SUPPORTED</span>'
+        )
+        pref_badge = (
+            ' <span class="pill pill-blue">PREFERRED</span>' if is_preferred else ""
+        )
+        matrix_rows_html.append(
+            "<tr>"
+            f'<td class="mono"><strong>{esc(g_name)}</strong></td>'
+            f'<td class="mono muted">{esc(g_code)}</td>'
+            f"<td>{esc(g_label)}</td>"
+            f"<td>{status_badge}{pref_badge}</td>"
+            f'<td class="muted">{esc(g_note)}</td>'
+            "</tr>"
+        )
+
+    # Longitudinal change callout if host changed since 2026-12-12 baseline
+    longitudinal_html = ""
+    if change_entry:
+        base_day = str(baseline_date or "2026-12-12")[:10]
+        prev_grp = change_entry.get("prev_group")
+        curr_grp = change_entry.get("curr_group") or selected_group or "PQC"
+        if host == "microsoft.com" and prev_grp is None:
+            change_note = (
+                f"Longitudinal Update (since {base_day}): Upgraded RFC 8446 §4.2.8 empty-key_share HRR probing "
+                f"eliminated the false alert-47 reading and confirmed {host} accepts X25519MLKEM768 (0x11ec) "
+                f"and prefers {curr_grp} (0x11eb)."
+            )
+        else:
+            change_note = (
+                f"Longitudinal Change (since {base_day}): {host} transitioned from "
+                f"{change_entry.get('from', 'CLASSICAL')} ({prev_grp or 'classical'}) "
+                f"to {change_entry.get('to', 'PQC_READY')} ({curr_grp})."
+            )
+        longitudinal_html = (
+            '<div class="callout callout-green">'
+            f"<strong>Longitudinal Tracking ({esc(base_day)} &rarr; {esc(audited_at[:10])}):</strong> "
+            f"{esc(change_note)}"
+            "</div>"
+        )
+
+    inversion_html = ""
+    if inversion_note:
+        inversion_html = (
+            '<div class="callout callout-amber">'
+            f"<strong>Protocol Inversion Detected:</strong> {esc(inversion_note)}"
+            "</div>"
+        )
+
+    # TLS detail note
+    if protocol == "TLSv1.2" or posture == "TLS12_LEGACY_ONLY":
+        tls_alert_note = (
+            f"TLS 1.3 rejected with fatal alert {raw_probe.get('alert_code')} "
+            f"({raw_probe.get('alert_description')})"
+            if raw_probe.get("tls_alert")
+            else "No TLS 1.3 handshake negotiated"
+        )
+        preferred_kex_html = f'<span class="pill pill-red">TLS 1.2 ONLY</span> <span class="muted">{esc(tls_alert_note)}</span>'
+    elif selected_group:
+        kex_cls = "pill-green" if https_pqc else "pill-red"
+        preferred_kex_html = (
+            f'<span class="pill {kex_cls}">{esc(selected_id or "—")} {esc(selected_group)}</span>'
+        )
+    elif https.get("error"):
+        preferred_kex_html = f'<span class="pill pill-gray">ERROR</span> <span class="muted">{esc(https.get("error"))}</span>'
+    else:
+        preferred_kex_html = f'<span class="muted">{esc(protocol)}</span>'
+
+    # SSH card details
+    if ssh_reachable:
+        kex_list_str = ", ".join(ssh_pqc_kex) if ssh_pqc_kex else "None (classical KEX only)"
+        legacy_str = ", ".join(ssh_legacy_keys) if ssh_legacy_keys else "None detected"
+        ssh_rows_html = (
+            f'<div class="kv-row"><span class="kv-k">Port 22 Status</span><span class="kv-v"><span class="pill {ssh_pill_cls}">{esc(ssh_status_text)}</span></span></div>'
+            f'<div class="kv-row"><span class="kv-k">SSH Banner</span><span class="kv-v">{esc(ssh_banner or "SSH-2.0")}</span></div>'
+            f'<div class="kv-row"><span class="kv-k">Post-Quantum KEX</span><span class="kv-v">{esc(kex_list_str)}</span></div>'
+            f'<div class="kv-row"><span class="kv-k">ML-KEM Preferred</span><span class="kv-v">{esc("Yes" if ssh.get("mlkem_preferred") else "No")}</span></div>'
+            f'<div class="kv-row"><span class="kv-k">Legacy Host Keys</span><span class="kv-v">{esc(legacy_str)}</span></div>'
+        )
+    else:
+        ssh_err = str(ssh.get("error") or "Port 22 closed / filtered")
+        ssh_rows_html = (
+            f'<div class="kv-row"><span class="kv-k">Port 22 Status</span><span class="kv-v"><span class="pill {ssh_pill_cls}">{esc(ssh_status_text)}</span></span></div>'
+            f'<div class="kv-row"><span class="kv-k">Observation</span><span class="kv-v muted">{esc(ssh_err)}</span></div>'
+            '<div class="kv-row"><span class="kv-k">Assessment</span><span class="kv-v muted">Expected for public HTTPS-only web edges.</span></div>'
+        )
+
+    ci_yaml = _build_ci_yaml_snippet(host, ssh_reachable)
+    remediation_block = ""
+    if not https_pqc:
+        remediation_block = (
+            '<section class="panel">'
+            '<div class="panel-title"><span>Remediation &amp; Upgrade Playbook</span><span class="pill pill-amber">ACTION REQUIRED</span></div>'
+            f'<pre class="code-box">{esc(_build_remediation_snippet(host))}</pre>'
+            "</section>"
+        )
+
+    # Sibling Top-50 report cards
+    siblings = _select_sibling_hosts(host, category, census_hosts_ordered, census_hosts_map, limit=6)
+    sibling_cards_html: list[str] = []
+    for sib in siblings:
+        s_host = str(sib.get("host") or "")
+        s_cat = str(sib.get("category") or "Top-50 Census")
+        s_label, s_cls, _ = site_verdict_meta(sib)
+        sibling_cards_html.append(
+            f'<a class="sib-card" href="/site/{quote(s_host, safe="")}">'
+            f'<div class="sib-top"><strong class="mono">{esc(s_host)}</strong><span class="pill {s_cls}">{esc(s_label)}</span></div>'
+            f'<div class="sib-cat">{esc(s_cat)}</div>'
+            "</a>"
+        )
+
+    cat_pill_html = (
+        f'<span class="pill pill-gray">{esc(category)}</span>'
+        if category
+        else '<span class="pill pill-blue">LIVE WIRE AUDIT</span>'
+    )
+    validity_txt = f"{int(cert_validity)}d ({cert_agility})" if isinstance(cert_validity, (int, float)) else cert_agility
+
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{esc(page_title)}</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0e14'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%2310b981'/%3E%3C/svg%3E" />
+  <link rel="canonical" href="{esc(canonical_url)}" />
+  <meta name="description" content="{esc(meta_desc)}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="R7Lab PQC-Radar" />
+  <meta property="og:url" content="{esc(canonical_url)}" />
+  <meta property="og:title" content="{esc(page_title)}" />
+  <meta property="og:description" content="{esc(meta_desc)}" />
+  <meta property="og:image" content="https://pqc.r7ai.xyz/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{esc(page_title)}" />
+  <meta name="twitter:description" content="{esc(meta_desc)}" />
+  <meta name="twitter:image" content="https://pqc.r7ai.xyz/og.png" />
+  <script type="application/ld+json">
+{json_ld_str}
+  </script>
+  <style>
+    :root {{
+      --bg: #0b0e14;
+      --panel: #111620;
+      --panel-alt: #161c28;
+      --border: #232c3d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --green: #10b981;
+      --green-dim: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.14);
+      --blue: #38bdf8;
+      --blue-dim: rgba(56, 189, 248, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }}
+    * {{ box-sizing: border-box; }}
+    body {{
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }}
+    a {{ color: var(--blue); text-decoration: none; }}
+    a:hover {{ text-decoration: underline; }}
+    .wrap {{ max-width: 1080px; margin: 0 auto; padding: 24px 18px 64px; }}
+    header {{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }}
+    .brand {{
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+    }}
+    .brand:hover {{ text-decoration: none; }}
+    .dot {{
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 4px var(--green-dim);
+    }}
+    nav {{
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 13px;
+    }}
+    nav a {{ color: var(--muted); padding: 4px 2px; }}
+    nav a:hover {{ color: var(--text); text-decoration: none; }}
+    nav a.nav-active {{ color: var(--green); font-weight: 700; }}
+    nav a.nav-star {{
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }}
+    nav a.nav-star:hover {{ border-color: var(--green); color: #34d399; }}
+    .crumb {{
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }}
+    .hero {{
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }}
+    .hero-top {{
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 12px;
+    }}
+    h1 {{
+      font-size: clamp(22px, 3.6vw, 34px);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      margin: 0;
+      font-weight: 800;
+    }}
+    .verdict-lg {{
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 800;
+      padding: 7px 14px;
+      border-radius: 8px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }}
+    .hero-summary {{
+      color: #c9d1d9;
+      font-size: 15px;
+      margin: 10px 0 16px;
+      max-width: 820px;
+    }}
+    .meta-row {{
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }}
+    .cta-row {{
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }}
+    .btn {{
+      background: var(--green);
+      color: #052016;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }}
+    .btn:hover {{ background: #34d399; text-decoration: none; }}
+    .btn-secondary {{
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }}
+    .btn-secondary:hover {{ border-color: var(--green); color: #34d399; background: #1a2333; }}
+    .btn-sm {{ padding: 6px 11px; font-size: 12px; }}
+    .pill {{
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }}
+    .pill-green {{ background: var(--green-dim); color: #34d399; border: 1px solid rgba(16,185,129,0.38); }}
+    .pill-amber {{ background: var(--amber-dim); color: #fbbf24; border: 1px solid rgba(245,158,11,0.38); }}
+    .pill-red {{ background: var(--red-dim); color: #f87171; border: 1px solid rgba(239,68,68,0.38); }}
+    .pill-gray {{ background: #1e293b; color: #94a3b8; border: 1px solid #334155; }}
+    .pill-blue {{ background: var(--blue-dim); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.38); }}
+    .callout {{
+      border-radius: 9px;
+      padding: 13px 16px;
+      font-family: var(--mono);
+      font-size: 13px;
+      margin-bottom: 20px;
+    }}
+    .callout-amber {{
+      background: var(--amber-dim);
+      border: 1px solid rgba(245,158,11,0.45);
+      color: #fde68a;
+    }}
+    .callout-green {{
+      background: var(--green-dim);
+      border: 1px solid rgba(16,185,129,0.42);
+      color: #a7f3d0;
+    }}
+    .panel {{
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }}
+    .panel-title {{
+      font-family: var(--mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }}
+    .two-col {{
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }}
+    @media (max-width: 760px) {{
+      .two-col {{ grid-template-columns: 1fr; }}
+    }}
+    .two-col .panel {{ margin-bottom: 0; }}
+    .kv-row {{
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(35,44,61,0.75);
+      font-size: 13px;
+    }}
+    .kv-row:last-child {{ border-bottom: none; padding-bottom: 0; }}
+    .kv-k {{ font-family: var(--mono); font-size: 12px; color: var(--muted); flex-shrink: 0; }}
+    .kv-v {{ font-family: var(--mono); font-size: 12px; color: var(--text); text-align: right; word-break: break-word; }}
+    .table-wrap {{ overflow-x: auto; }}
+    table {{ width: 100%; border-collapse: collapse; font-size: 13px; }}
+    th, td {{ padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }}
+    th {{
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--panel-alt);
+    }}
+    tr:last-child td {{ border-bottom: none; }}
+    .code-box {{
+      background: #080a0f;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre;
+      color: #c9d1d9;
+      margin: 10px 0 0;
+    }}
+    .badge-row {{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }}
+    .faq-item {{
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+    }}
+    .faq-item:first-of-type {{ padding-top: 0; }}
+    .faq-item:last-of-type {{ border-bottom: none; padding-bottom: 0; }}
+    .faq-item h3 {{
+      font-size: 15px;
+      margin: 0 0 6px;
+      color: var(--text);
+    }}
+    .faq-item p {{
+      margin: 0;
+      font-size: 13.5px;
+      color: #b7c2cf;
+    }}
+    .sib-grid {{
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }}
+    .sib-card {{
+      display: block;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: var(--text);
+    }}
+    .sib-card:hover {{ border-color: var(--green); text-decoration: none; }}
+    .sib-top {{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }}
+    .sib-cat {{ font-family: var(--mono); font-size: 11px; color: var(--muted); }}
+    .mono {{ font-family: var(--mono); }}
+    .muted {{ color: var(--muted); }}
+    footer {{
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/"><span class="dot"></span><span>PQC-Radar</span><span class="muted" style="font-weight:400;font-size:12px;">TLS 1.3 + SSH</span></a>
+      <nav>
+        <a href="https://pqc.r7ai.xyz" class="nav-active">PQC-Radar</a>
+        <a href="https://r7ai.xyz/geo">GEO/AEO</a>
+        <a href="https://r7ai.xyz/arb">PM Arb</a>
+        <a href="https://r7ai.xyz/mrr">MRR Deals</a>
+        <a href="https://r7ai.xyz/mcp">Live MCP</a>
+        <a href="https://github.com/R7lab/pqc-radar" class="nav-star" target="_blank" rel="noopener">&#9733; GitHub</a>
+      </nav>
+    </header>
+
+    <div class="crumb">
+      <a href="/">&larr; Back to Top-50 PQC-Radar Leaderboard</a>
+      <span>/</span>
+      <span>site</span>
+      <span>/</span>
+      <span style="color:var(--text);">{esc(host)}</span>
+    </div>
+
+    <section class="hero">
+      <div class="hero-top">
+        <h1>Post-Quantum TLS 1.3 &amp; SSH Audit: {esc(host)}</h1>
+        <span class="verdict-lg {verdict_pill_cls}">{esc(verdict_label)}</span>
+      </div>
+      <div class="meta-row">
+        {cat_pill_html}
+        <span class="pill pill-gray">Protocol: {esc(protocol)}</span>
+        <span class="pill {ssh_pill_cls}">SSH :22 {esc(ssh_status_text)}</span>
+        <span class="muted">Audited: {esc(audited_at)}</span>
+      </div>
+      <p class="hero-summary">
+        Wire-level RFC 8446 &sect;4.2.8 empty-<code>key_share</code> HelloRetryRequest audit confirms
+        <strong>{esc(host)}</strong> {esc(summary_clause)}.
+      </p>
+      <div class="cta-row">
+        <a class="btn" href="{esc(reprobe_url)}">Re-probe {esc(host)} live &rarr;</a>
+        <a class="btn btn-secondary" href="{esc(geo_url)}">Audit {esc(host)} for AI Search Readiness, /llms.txt &amp; GEO &rarr;</a>
+      </div>
+    </section>
+
+    {inversion_html}
+    {longitudinal_html}
+
+    <section class="panel">
+      <div class="panel-title">
+        <span>5-Group Post-Quantum ML-KEM Wire Matrix (RFC 8446 &sect;4.2.8 HRR)</span>
+        <span class="mono">{esc(len(supported_groups))} / 5 PQ Groups Supported</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>NamedGroup</th>
+              <th>Codepoint</th>
+              <th>Construction</th>
+              <th>Status</th>
+              <th>Standard / Deployment Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {"".join(matrix_rows_html)}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <section class="panel">
+        <div class="panel-title">
+          <span>HTTPS (:443) TLS &amp; Leaf Certificate</span>
+          <span class="pill {verdict_pill_cls}">{esc(posture)}</span>
+        </div>
+        <div class="kv-row"><span class="kv-k">TLS Version</span><span class="kv-v">{esc(protocol)}</span></div>
+        <div class="kv-row"><span class="kv-k">Preferred KEX Group</span><span class="kv-v">{preferred_kex_html}</span></div>
+        <div class="kv-row"><span class="kv-k">Cipher / Peer Sig</span><span class="kv-v">{esc(cipher_id)} &middot; {esc(peer_sig)}</span></div>
+        <div class="kv-row"><span class="kv-k">Leaf Cert Key</span><span class="kv-v">{esc(cert_key_desc)}</span></div>
+        <div class="kv-row"><span class="kv-k">Cert Signature Alg</span><span class="kv-v">{esc(cert_sig_alg)}</span></div>
+        <div class="kv-row"><span class="kv-k">Cert Expiry</span><span class="kv-v">{cert_expiry_html}</span></div>
+        <div class="kv-row"><span class="kv-k">Cert Lifetime / Agility</span><span class="kv-v">{esc(validity_txt)}</span></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <span>SSH (:22) KEXINIT Surface</span>
+          <span class="pill {ssh_pill_cls}">{esc(ssh_status_text)}</span>
+        </div>
+        {ssh_rows_html}
+      </section>
+    </div>
+
+    {remediation_block}
+
+    <div class="two-col">
+      <section class="panel">
+        <div class="panel-title">
+          <span>Live Embeddable SVG Badge</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="copyBadgeBtn">Copy Markdown Badge</button>
+        </div>
+        <div class="badge-row">
+          <img src="{esc(badge_rel)}" alt="PQC status badge for {esc(host)}" height="24" />
+        </div>
+        <pre class="code-box" id="badgeSnippet">{esc(md_badge)}</pre>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <span>Guard {esc(host)} in CI (R7lab/pqc-radar@v1)</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="copyCiBtn">Copy Action YAML</button>
+        </div>
+        <pre class="code-box" id="ciSnippet">{esc(ci_yaml)}</pre>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-title">
+        <span>Frequently Asked Questions: {esc(host)}</span>
+        <span class="muted">Schema.org FAQPage</span>
+      </div>
+      <div class="faq-item">
+        <h3>{esc(faq_q1)}</h3>
+        <p>{esc(faq_a1)}</p>
+      </div>
+      <div class="faq-item">
+        <h3>{esc(faq_q2)}</h3>
+        <p>{esc(faq_a2)}</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <span>Related Top-50 Post-Quantum TLS Reports</span>
+        <a href="/">View All 50 Domains &rarr;</a>
+      </div>
+      <div class="sib-grid">
+        {"".join(sibling_cards_html)}
+      </div>
+    </section>
+
+    <footer>
+      <span>PQC-Radar by R7Lab &middot; Pure Python 3.12 RFC 8446 &sect;4.2.8 Wire Prober</span>
+      <span><a href="/">Leaderboard</a> &middot; <a href="https://r7ai.xyz/geo">GEO/AEO</a> &middot; <a href="https://r7ai.xyz/arb">PM Arb</a> &middot; <a href="https://r7ai.xyz/mrr">MRR Deals</a> &middot; <a href="https://r7ai.xyz/mcp">Live MCP</a> &middot; <a href="https://github.com/R7lab/pqc-radar" target="_blank" rel="noopener">GitHub</a></span>
+    </footer>
+  </div>
+  <script>
+    (function () {{
+      function bindCopy(btnId, codeId, label) {{
+        var btn = document.getElementById(btnId);
+        var box = document.getElementById(codeId);
+        if (!btn || !box) return;
+        btn.addEventListener("click", function () {{
+          var text = box.textContent || "";
+          if (navigator.clipboard && navigator.clipboard.writeText) {{
+            navigator.clipboard.writeText(text).catch(function () {{}});
+          }}
+          btn.textContent = "Copied!";
+          setTimeout(function () {{ btn.textContent = label; }}, 1800);
+        }});
+      }}
+      bindCopy("copyBadgeBtn", "badgeSnippet", "Copy Markdown Badge");
+      bindCopy("copyCiBtn", "ciSnippet", "Copy Action YAML");
+    }})();
+  </script>
+</body>
+</html>
+"""
 
 
 def create_server(
@@ -532,19 +1542,32 @@ def create_server(
     inflight_events: dict[str, threading.Event] = {}
     web_dir = web_index.parent
     census_hosts: dict[str, dict[str, Any]] = {}
+    census_hosts_ordered: list[str] = []
+    census_changes: dict[str, dict[str, Any]] = {}
+    census_captured_at: str | None = None
+    census_baseline_date: str | None = None
     if census_path.exists():
         try:
             c_raw = json.loads(census_path.read_text(encoding="utf-8"))
-            captured_at = c_raw.get("captured_at") or utc_iso()
+            census_captured_at = c_raw.get("captured_at") or utc_iso()
+            census_baseline_date = c_raw.get("baseline_date")
+            for ch in c_raw.get("changes_since_baseline", []):
+                ch_host = str(ch.get("host") or "").strip().lower()
+                if ch_host:
+                    census_changes[ch_host] = ch
             for row in c_raw.get("hosts", []):
                 h_key = str(row.get("host") or "").strip().lower()
                 if h_key:
                     census_hosts[h_key] = row
+                    census_hosts_ordered.append(h_key)
                     warm_entry = dict(row)
-                    warm_entry.setdefault("probed_at", captured_at)
+                    warm_entry.setdefault("probed_at", census_captured_at)
                     cache.set(h_key, warm_entry, ttl_seconds=PREWARM_TTL_SECONDS)
         except Exception:  # noqa: BLE001
             pass
+
+    sitemap_lastmod = str(census_captured_at)[:10] if census_captured_at else utc_day()
+    sitemap_xml_bytes = build_sitemap_xml(census_hosts_ordered, lastmod=sitemap_lastmod)
 
     class PqcRadarHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
@@ -797,10 +1820,89 @@ def create_server(
             if path == "/sitemap.xml":
                 self._send_bytes(
                     HTTPStatus.OK,
-                    SITEMAP_XML_BYTES,
+                    sitemap_xml_bytes,
                     "application/xml; charset=utf-8",
                     extra_headers={"Cache-Control": "public, max-age=3600"},
                 )
+                return
+
+            site_match = SITE_PATH_RE.match(path)
+            if site_match:
+                raw_host = unquote(site_match.group(1))
+                raw_norm = raw_host.strip().lower().rstrip(".")
+                try:
+                    if raw_norm in census_hosts and HOSTNAME_RE.match(raw_norm):
+                        clean_host = validate_public_hostname(
+                            raw_host,
+                            resolver=lambda h, p, type=0: [
+                                (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", p))
+                            ],
+                        )
+                    else:
+                        clean_host = validate_public_hostname(raw_host, resolver=resolver)
+                except ValueError as exc:
+                    err_html = (
+                        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+                        "<title>400 Invalid Hostname — PQC-Radar</title></head>"
+                        "<body style='background:#0b0e14;color:#e6edf3;font-family:monospace;padding:32px;'>"
+                        f"<h1>400 Bad Request</h1><p>{html_mod.escape(str(exc), quote=True)}</p>"
+                        "<p><a href='/' style='color:#38bdf8;'>&larr; Back to PQC-Radar</a></p></body></html>"
+                    ).encode("utf-8")
+                    self._send_bytes(
+                        HTTPStatus.BAD_REQUEST,
+                        err_html,
+                        "text/html; charset=utf-8",
+                        cors=False,
+                        extra_headers={"Cache-Control": "no-store"},
+                    )
+                    return
+
+                try:
+                    cached = cache.get(clean_host)
+                    if cached is not None:
+                        result = cached
+                    elif clean_host in census_hosts:
+                        result = census_hosts[clean_host]
+                    else:
+                        result, _ = self._probe_with_cache(clean_host, client_ip)
+                except RuntimeError:
+                    self._send_bytes(
+                        HTTPStatus.TOO_MANY_REQUESTS,
+                        b"Rate limit exceeded (max 30 live probes / minute).",
+                        "text/plain; charset=utf-8",
+                        cors=False,
+                        extra_headers={"Cache-Control": "no-store"},
+                    )
+                    return
+                except Exception as exc:  # noqa: BLE001
+                    self._send_bytes(
+                        HTTPStatus.BAD_GATEWAY,
+                        f"Live probe failed for {clean_host}: {exc}".encode("utf-8"),
+                        "text/plain; charset=utf-8",
+                        cors=False,
+                        extra_headers={"Cache-Control": "no-store"},
+                    )
+                    return
+
+                page_html = render_site_report_html(
+                    clean_host,
+                    result,
+                    census_hosts_ordered=census_hosts_ordered,
+                    census_hosts_map=census_hosts,
+                    change_entry=census_changes.get(clean_host),
+                    baseline_date=census_baseline_date,
+                    captured_at=census_captured_at,
+                )
+                self._send_bytes(
+                    HTTPStatus.OK,
+                    page_html.encode("utf-8"),
+                    "text/html; charset=utf-8",
+                    cors=False,
+                    extra_headers={"Cache-Control": "public, max-age=300"},
+                )
+                if not getattr(self, "_is_head", False):
+                    self.wfile.flush()
+                    telemetry.record(client_ip, "pageview", host=clean_host, referrer=referer)
                 return
 
             if path == "/llms.txt":
