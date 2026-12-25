@@ -139,13 +139,64 @@ MCP_CI_MAX_HOSTS = 10
 MCP_CENSUS_FILTERS = frozenset({"all", "ready", "holdout", "cnsa2", "pure_mlkem", "inversion"})
 
 PAYAI_FACILITATOR_URL = "https://facilitator.payai.network"
+X402_VERSION = 2
+X402_NETWORK_BASE = "eip155:8453"
+X402_NETWORK_POLYGON = "eip155:137"
 USDC_BASE_ADDRESS = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
 USDC_POLYGON_ADDRESS = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"
 X402_PRICE_ATOMIC = "10000"  # $0.01 USDC (6 decimals)
 X402_PRICE_USD = "$0.01"
+X402_EIP712_EXTRA: dict[str, str] = {"name": "USD Coin", "version": "2"}
 X402_BATCH_MAX_HOSTS = 25
 X402_BATCH_PUBLIC_URL = "https://pqc.r7ai.xyz/api/v1/audit-batch"
 APIFY_STORE_URL = "https://apify.com/r7lab/pqc-tls-ssh-auditor"
+
+DEFAULT_FAVICON_ICO_B64 = (
+    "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"
+    "Qgh0dCYkSbIwp85DTyfm8x+PnS+1+GfHl93HLqHnYoAsy0jTlEaj0eoBP/zBjxgdGaFcqRBCiPJf"
+    "KJDPrIY1K6Iib5xDx1+DPL2k/MsDqKKqlMtlvnfffezb+wt6errIsox/nTjBIw8/zPlaDWPtfC9Q"
+    "xd50HSCQp+jLZ+CdWmzDS8iwrAKqirWWl196iV/t+yXT0zVCUK4aGGDVqlXzNwqx7vvKyKevmdt4"
+    "8MP/BLt0O39fAADvPf39/bwxcZIjw8PkeUa12sdX77qLon4hVoURuNDA3HQdDPRFoFNvo6+cibW/"
+    "hPwfCABiKQI8efAgIkK9PssdW7bQUemicC5KYASzaW0MVkoJY6egNhurYZnxwQEk5Y9PP83p02cI"
+    "qqxdt45NN99MfaaGdQGu6kWuH2xtNmHkVUjssvIvCxBCWDBNkvHWm2/y/HPPUcpSksSydWiI4IpY"
+    "+xuvhd5OsAY9PoEem3hf+dsARFBt0YoI5XKZSqVCpZySJEk0ZJKw/9FHsdZirWXL0BDXfmItdTzJ"
+    "nZ+Nbu/O0b/+O+7/5hIfCK04sZ8nzdctSBO0lGKNoVY7zze3bydJU0SE8fFxSqUS1lrGjx7lK1++"
+    "jTRNSdMU3ygweYZ75DDa3IL11bOxNfuwOHgphTSJMecAtO5GzZoVt8n6QeWZdylyz+HDh1u0eWdn"
+    "S4UQAkeGh1trpY4O0iQh/O0/zSDExnPx21sD07PIhkGVlT2Ek2+NtgCsl/1haman3bpR3J/+oVIE"
+    "6e7rheY3XwgBRZt7tNDV3T33k+Cba5W8zUDtH7MSe0HDQ2bVbt0oYWomWC/7owcObLOTQ7uPMzW9"
+    "125aZ+2OzQ7n1U9O4+sFvlGgzset1QVwntCI1/1s21rDzc/2+wsPUzPgvNodm53dtM4yNb13cmj3"
+    "8fhZfsUPJjFvV/Bo1qK9MofTxdj/5+P5fwE5NmEg6spLrQAAAABJRU5ErkJggg=="
+)
+DEFAULT_FAVICON_ICO_BYTES = base64.b64decode(DEFAULT_FAVICON_ICO_B64)
 
 _MCP_META_OUTPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -733,7 +784,8 @@ def build_mcp_discovery_payload(rate_limit_per_hour: int = MCP_RATE_LIMIT_MAX_RE
             "max_hosts_per_call": X402_BATCH_MAX_HOSTS,
             "price_usd": X402_PRICE_USD,
             "protocol": "x402",
-            "networks": ["base", "polygon"],
+            "x402Version": X402_VERSION,
+            "networks": [X402_NETWORK_BASE, X402_NETWORK_POLYGON],
             "discovery": "https://pqc.r7ai.xyz/.well-known/x402",
         },
         "tools": [
@@ -811,13 +863,37 @@ def build_pqc_x402_batch_schema() -> dict[str, Any]:
     }
 
 
+def _build_pqc_x402_v2_accepts(wallet_address: str) -> list[dict[str, Any]]:
+    """Build strict x402 v2 CAIP-2 `accepts` array for Base & Polygon USDC via PayAI."""
+    return [
+        {
+            "scheme": "exact",
+            "network": X402_NETWORK_BASE,
+            "amount": X402_PRICE_ATOMIC,
+            "asset": USDC_BASE_ADDRESS,
+            "payTo": wallet_address,
+            "maxTimeoutSeconds": 60,
+            "extra": dict(X402_EIP712_EXTRA),
+        },
+        {
+            "scheme": "exact",
+            "network": X402_NETWORK_POLYGON,
+            "amount": X402_PRICE_ATOMIC,
+            "asset": USDC_POLYGON_ADDRESS,
+            "payTo": wallet_address,
+            "maxTimeoutSeconds": 60,
+            "extra": dict(X402_EIP712_EXTRA),
+        },
+    ]
+
+
 def build_pqc_x402_payment_required_payload(
     wallet_address: str,
     *,
     error_message: str | None = None,
     invalid_reason: str | None = None,
 ) -> dict[str, Any]:
-    """Build spec-compliant HTTP 402 + Bazaar payload for POST /api/v1/audit-batch."""
+    """Build spec-compliant strict x402 v2 HTTP 402 + Bazaar payload for POST /api/v1/audit-batch."""
     body_schema = build_pqc_x402_batch_schema()
     example_body = {
         "hosts": ["cloudflare.com", "github.com", "binance.com", "openai.com", "microsoft.com"],
@@ -826,28 +902,27 @@ def build_pqc_x402_payment_required_payload(
         "fail_on_inversion": True,
         "min_cert_days": 14,
     }
-    output_schema: dict[str, Any] = {
-        "input": {
-            "type": "http",
-            "method": "POST",
-            "bodyType": "json",
-            "bodyFields": {
-                k: {
-                    "type": v.get("type", "string"),
-                    "required": k in body_schema.get("required", []),
-                    "description": v.get("description", ""),
-                }
-                for k, v in body_schema["properties"].items()
-            },
-        },
-        "output": {
+    response_schema: dict[str, Any] = {
+        "type": "object",
+        "properties": {
             "ok": {"type": "boolean", "description": "True when the paid batch PQC audit succeeded."},
             "endpoint": {"type": "string", "description": "Direct REST endpoint path."},
-            "data": {"type": "object", "description": "Pass/fail verdict, per-host 5-group ML-KEM matrix, SSH posture, cert expiry & GitHub Action YAML."},
-            "_meta": {"type": "object", "description": "Timing and x402 on-chain settlement receipt metadata."},
+            "data": {
+                "type": "object",
+                "description": (
+                    "Pass/fail verdict, per-host 5-group ML-KEM matrix, SSH posture, "
+                    "cert expiry & GitHub Action YAML."
+                ),
+            },
+            "_meta": {
+                "type": "object",
+                "description": "Timing and x402 on-chain settlement receipt metadata.",
+            },
         },
+        "required": ["ok", "endpoint", "data"],
     }
     bazaar_ext = {
+        "discoverable": True,
         "info": {
             "input": {
                 "type": "http",
@@ -883,57 +958,43 @@ def build_pqc_x402_payment_required_payload(
                     },
                     "required": ["type", "method", "bodyType", "body"],
                 },
-                "output": {"type": "object"},
+                "output": {
+                    "type": "object",
+                    "properties": {
+                        "type": {"type": "string", "const": "json"},
+                        "example": response_schema,
+                    },
+                    "required": ["type", "example"],
+                },
             },
-            "required": ["input"],
+            "required": ["input", "output"],
         },
     }
     payload: dict[str, Any] = {
-        "x402Version": 1,
+        "x402Version": X402_VERSION,
         "error": error_message
         or (
-            f"Payment required ({X402_PRICE_USD} USDC on Base or Polygon via x402). "
+            f"Payment required ({X402_PRICE_USD} USDC on Base eip155:8453 or Polygon eip155:137 via x402 v2). "
             f"Send POST {X402_BATCH_PUBLIC_URL} with up to {X402_BATCH_MAX_HOSTS} public hostnames "
-            "and a base64 X-PAYMENT or PAYMENT-SIGNATURE header."
+            "and a base64 PAYMENT-SIGNATURE header."
         ),
-        "facilitator": PAYAI_FACILITATOR_URL,
-        "accepts": [
-            {
-                "scheme": "exact",
-                "network": "base",
-                "maxAmountRequired": X402_PRICE_ATOMIC,
-                "asset": USDC_BASE_ADDRESS,
-                "payTo": wallet_address,
-                "resource": X402_BATCH_PUBLIC_URL,
-                "description": f"PQC-Radar Bulk Batch Wire Audit (up to {X402_BATCH_MAX_HOSTS} domains, 5-group ML-KEM + SSH + CI YAML) — {X402_PRICE_USD} USDC on Base",
-                "mimeType": "application/json",
-                "maxTimeoutSeconds": 60,
-                "extra": {"name": "USD Coin", "version": "2"},
-                "facilitatorUrl": PAYAI_FACILITATOR_URL,
-                "outputSchema": output_schema,
-            },
-            {
-                "scheme": "exact",
-                "network": "polygon",
-                "maxAmountRequired": X402_PRICE_ATOMIC,
-                "asset": USDC_POLYGON_ADDRESS,
-                "payTo": wallet_address,
-                "resource": X402_BATCH_PUBLIC_URL,
-                "description": f"PQC-Radar Bulk Batch Wire Audit (up to {X402_BATCH_MAX_HOSTS} domains, 5-group ML-KEM + SSH + CI YAML) — {X402_PRICE_USD} USDC on Polygon",
-                "mimeType": "application/json",
-                "maxTimeoutSeconds": 60,
-                "extra": {"name": "USD Coin", "version": "2"},
-                "facilitatorUrl": PAYAI_FACILITATOR_URL,
-                "outputSchema": output_schema,
-            },
-        ],
+        "resource": {
+            "url": X402_BATCH_PUBLIC_URL,
+            "description": (
+                f"PQC-Radar Bulk Batch Wire Audit (up to {X402_BATCH_MAX_HOSTS} domains, "
+                f"5-group ML-KEM TLS 1.3 + SSH :22 KEXINIT + cert expiry + CI YAML) — {X402_PRICE_USD} USDC"
+            ),
+            "mimeType": "application/json",
+        },
+        "accepts": _build_pqc_x402_v2_accepts(wallet_address),
         "extensions": {"bazaar": bazaar_ext},
+        "facilitator": PAYAI_FACILITATOR_URL,
         "usage": {
             "method": "POST",
             "url": X402_BATCH_PUBLIC_URL,
             "headers": {
                 "Content-Type": "application/json",
-                "X-PAYMENT": "<base64-encoded x402 v1 exact USDC payment payload>",
+                "PAYMENT-SIGNATURE": "<base64-encoded x402 v2 exact USDC payment payload>",
             },
             "example_body": example_body,
             "discovery_catalog": "https://pqc.r7ai.xyz/.well-known/x402",
@@ -950,7 +1011,7 @@ def build_pqc_x402_payment_required_payload(
 
 
 def build_pqc_x402_well_known_catalog(wallet_address: str) -> dict[str, Any]:
-    """Build `GET /.well-known/x402` discovery catalog for PQC-Radar paid batch audits."""
+    """Build `GET /.well-known/x402` x402 v2 discovery catalog for PQC-Radar paid batch audits."""
     body_schema = build_pqc_x402_batch_schema()
     example_body = {
         "hosts": ["cloudflare.com", "github.com", "binance.com", "openai.com", "microsoft.com"],
@@ -960,15 +1021,16 @@ def build_pqc_x402_well_known_catalog(wallet_address: str) -> dict[str, Any]:
         "min_cert_days": 14,
     }
     return {
-        "version": 1,
+        "version": X402_VERSION,
+        "x402Version": X402_VERSION,
         "provider": "R7Lab",
         "service": MCP_SERVER_NAME,
         "payTo": wallet_address or None,
         "facilitator": PAYAI_FACILITATOR_URL,
-        "networks": ["base", "polygon"],
+        "networks": [X402_NETWORK_BASE, X402_NETWORK_POLYGON],
         "assets": {
-            "base": USDC_BASE_ADDRESS,
-            "polygon": USDC_POLYGON_ADDRESS,
+            X402_NETWORK_BASE: USDC_BASE_ADDRESS,
+            X402_NETWORK_POLYGON: USDC_POLYGON_ADDRESS,
         },
         "mcp_endpoint": MCP_PUBLIC_URL,
         "resources": [X402_BATCH_PUBLIC_URL],
@@ -984,9 +1046,9 @@ def build_pqc_x402_well_known_catalog(wallet_address: str) -> dict[str, Any]:
                     f"and SSH :22 KEXINIT audit across up to {X402_BATCH_MAX_HOSTS} public domains per call."
                 ),
                 "price_usd": X402_PRICE_USD,
-                "maxAmountRequired": X402_PRICE_ATOMIC,
+                "amount": X402_PRICE_ATOMIC,
                 "scheme": "exact",
-                "networks": ["base", "polygon"],
+                "networks": [X402_NETWORK_BASE, X402_NETWORK_POLYGON],
                 "example_body": example_body,
                 "input_schema": body_schema,
             }
@@ -998,7 +1060,7 @@ def build_pqc_x402_well_known_catalog(wallet_address: str) -> dict[str, Any]:
 
 
 def build_pqc_openapi_spec(wallet_address: str) -> dict[str, Any]:
-    """Build OpenAPI 3.1.0 `/openapi.json` with x-payment-info & 402 schema for x402scan discovery."""
+    """Build OpenAPI 3.1.0 `/openapi.json` with x-payment-info & strict x402 v2 402 schema."""
     body_schema = build_pqc_x402_batch_schema()
     example_body = {
         "hosts": ["cloudflare.com", "github.com", "binance.com", "openai.com", "microsoft.com"],
@@ -1018,9 +1080,23 @@ def build_pqc_openapi_spec(wallet_address: str) -> dict[str, Any]:
             "description": (
                 "Zero-dependency RFC 8446 §4.2.8 empty-key_share 5-group NIST ML-KEM TLS 1.3, "
                 "NSA CNSA 2.0 (0x11ed), leaf X.509 certificate expiry, and SSH :22 KEXINIT wire auditor. "
-                "Pay-per-batch x402 USDC endpoint (up to 25 hosts per call, zero account / zero API key)."
+                "Pay-per-batch x402 v2 USDC endpoint (up to 25 hosts per call, zero account / zero API key)."
             ),
-            "contact": {"name": "R7Lab", "url": "https://github.com/R7lab/pqc-radar"},
+            "x-guidance": (
+                "Send POST /api/v1/audit-batch with {\"hosts\": [\"domain1.com\", ...]} (1 to 25 public hostnames; "
+                "private/loopback IPs are rejected for SSRF safety). Unauthenticated requests return HTTP 402 with a "
+                "base64-encoded x402 v2 PAYMENT-REQUIRED header (fixed $0.01 USDC, 10000 atomic units) accepted on "
+                "Base (eip155:8453) or Polygon (eip155:137) via PayAI Facilitator (https://facilitator.payai.network). "
+                "Retry the same POST with a signed x402 v2 EIP-3009 payment payload in the PAYMENT-SIGNATURE header "
+                "(X-PAYMENT alias supported). Successful calls return HTTP 200 JSON (per-host 5-group ML-KEM TLS 1.3 "
+                "matrix, SSH :22 KEXINIT posture, cert expiry, CI YAML) plus PAYMENT-RESPONSE receipt; invalid inputs "
+                "return HTTP 400 and are never charged. Free single-host MCP: https://pqc.r7ai.xyz/api/mcp."
+            ),
+            "contact": {
+                "name": "R7Lab",
+                "email": "hello@r7ai.xyz",
+                "url": "https://r7ai.xyz",
+            },
             "license": {"name": "MIT", "url": "https://github.com/R7lab/pqc-radar/blob/main/LICENSE"},
         },
         "servers": [
@@ -1040,22 +1116,24 @@ def build_pqc_openapi_spec(wallet_address: str) -> dict[str, Any]:
                         "returning per-host wire telemetry, pass/fail CI verdict, and copy-paste GitHub Action YAML."
                     ),
                     "tags": ["x402", "pqc"],
+                    "security": [],
                     "parameters": [
-                        {
-                            "name": "X-PAYMENT",
-                            "in": "header",
-                            "required": False,
-                            "description": (
-                                "Base64-encoded x402 v1 exact USDC payment payload (Base or Polygon via PayAI). "
-                                "Omit to receive the authoritative HTTP 402 payment challenge."
-                            ),
-                            "schema": {"type": "string"},
-                        },
                         {
                             "name": "PAYMENT-SIGNATURE",
                             "in": "header",
                             "required": False,
-                            "description": "Alias for X-PAYMENT header.",
+                            "description": (
+                                "Base64-encoded x402 v2 exact USDC payment payload (Base eip155:8453 or "
+                                "Polygon eip155:137 via PayAI). Omit to receive the authoritative HTTP 402 "
+                                "challenge in the PAYMENT-REQUIRED header and JSON body."
+                            ),
+                            "schema": {"type": "string"},
+                        },
+                        {
+                            "name": "X-PAYMENT",
+                            "in": "header",
+                            "required": False,
+                            "description": "Backward-compatible alias for the PAYMENT-SIGNATURE header.",
                             "schema": {"type": "string"},
                         },
                     ],
@@ -1072,10 +1150,14 @@ def build_pqc_openapi_spec(wallet_address: str) -> dict[str, Any]:
                         "200": {
                             "description": "Batch audit completed with on-chain x402 settlement receipt.",
                             "headers": {
-                                "X-PAYMENT-RESPONSE": {
-                                    "description": "Base64-encoded x402 settlement receipt JSON.",
+                                "PAYMENT-RESPONSE": {
+                                    "description": "Base64-encoded x402 v2 settlement receipt JSON.",
                                     "schema": {"type": "string"},
-                                }
+                                },
+                                "X-PAYMENT-RESPONSE": {
+                                    "description": "Backward-compatible alias of PAYMENT-RESPONSE.",
+                                    "schema": {"type": "string"},
+                                },
                             },
                             "content": {
                                 "application/json": {
@@ -1122,9 +1204,15 @@ def build_pqc_openapi_spec(wallet_address: str) -> dict[str, Any]:
                         },
                         "402": {
                             "description": (
-                                f"Payment Required — x402 v1 exact {X402_PRICE_USD} USDC challenge "
-                                "on Base or Polygon via PayAI Facilitator."
+                                f"Payment Required — x402 v2 exact {X402_PRICE_USD} USDC challenge "
+                                "on Base (eip155:8453) or Polygon (eip155:137) via PayAI Facilitator."
                             ),
+                            "headers": {
+                                "PAYMENT-REQUIRED": {
+                                    "description": "Base64-encoded x402 v2 PaymentRequired JSON challenge.",
+                                    "schema": {"type": "string"},
+                                }
+                            },
                             "content": {
                                 "application/json": {
                                     "schema": {"$ref": "#/components/schemas/X402PaymentRequired"}
@@ -1137,15 +1225,15 @@ def build_pqc_openapi_spec(wallet_address: str) -> dict[str, Any]:
                         "protocols": [
                             {
                                 "x402": {
-                                    "version": 1,
+                                    "version": X402_VERSION,
                                     "scheme": "exact",
-                                    "networks": ["base", "polygon"],
+                                    "networks": [X402_NETWORK_BASE, X402_NETWORK_POLYGON],
                                     "payTo": wallet_or_none,
                                     "facilitator": PAYAI_FACILITATOR_URL,
-                                    "maxAmountRequired": X402_PRICE_ATOMIC,
+                                    "amount": X402_PRICE_ATOMIC,
                                     "assets": {
-                                        "base": USDC_BASE_ADDRESS,
-                                        "polygon": USDC_POLYGON_ADDRESS,
+                                        X402_NETWORK_BASE: USDC_BASE_ADDRESS,
+                                        X402_NETWORK_POLYGON: USDC_POLYGON_ADDRESS,
                                     },
                                 }
                             }
@@ -1161,37 +1249,51 @@ def build_pqc_openapi_spec(wallet_address: str) -> dict[str, Any]:
         },
         "components": {
             "schemas": {
+                "X402Resource": {
+                    "type": "object",
+                    "properties": {
+                        "url": {"type": "string", "format": "uri"},
+                        "description": {"type": "string"},
+                        "mimeType": {"type": "string", "example": "application/json"},
+                    },
+                    "required": ["url"],
+                },
                 "X402PaymentRequirement": {
                     "type": "object",
                     "properties": {
                         "scheme": {"type": "string", "const": "exact"},
-                        "network": {"type": "string", "enum": ["base", "polygon"]},
-                        "maxAmountRequired": {"type": "string", "example": X402_PRICE_ATOMIC},
+                        "network": {
+                            "type": "string",
+                            "enum": [X402_NETWORK_BASE, X402_NETWORK_POLYGON],
+                        },
+                        "amount": {"type": "string", "example": X402_PRICE_ATOMIC},
                         "asset": {"type": "string"},
                         "payTo": {"type": ["string", "null"]},
-                        "resource": {"type": "string", "format": "uri"},
-                        "description": {"type": "string"},
-                        "mimeType": {"type": "string", "example": "application/json"},
                         "maxTimeoutSeconds": {"type": "integer", "example": 60},
-                        "facilitatorUrl": {"type": "string", "format": "uri"},
-                        "outputSchema": {"type": "object"},
+                        "extra": {
+                            "type": "object",
+                            "properties": {
+                                "name": {"type": "string", "example": "USD Coin"},
+                                "version": {"type": "string", "example": "2"},
+                            },
+                        },
                     },
-                    "required": ["scheme", "network", "maxAmountRequired", "asset", "payTo", "resource"],
+                    "required": ["scheme", "network", "amount", "asset", "payTo", "maxTimeoutSeconds"],
                 },
                 "X402PaymentRequired": {
                     "type": "object",
                     "properties": {
-                        "x402Version": {"type": "integer", "const": 1},
+                        "x402Version": {"type": "integer", "const": X402_VERSION},
                         "error": {"type": "string"},
                         "invalidReason": {"type": "string"},
-                        "facilitator": {"type": "string", "format": "uri"},
+                        "resource": {"$ref": "#/components/schemas/X402Resource"},
                         "accepts": {
                             "type": "array",
                             "items": {"$ref": "#/components/schemas/X402PaymentRequirement"},
                         },
                         "extensions": {"type": "object"},
                     },
-                    "required": ["x402Version", "error", "accepts"],
+                    "required": ["x402Version", "resource", "accepts"],
                 },
             }
         },
@@ -1199,27 +1301,32 @@ def build_pqc_openapi_spec(wallet_address: str) -> dict[str, Any]:
 
 
 def decode_x402_payment_header(raw_header: str) -> dict[str, Any]:
-    """Safely decode a base64-encoded JSON x402 X-PAYMENT / PAYMENT-SIGNATURE header."""
+    """Safely decode a base64-encoded JSON x402 PAYMENT-SIGNATURE / X-PAYMENT header."""
     text = raw_header.strip()
     if not text or len(text) > 16_384:
-        raise ValueError("X-PAYMENT header is empty or exceeds 16KB limit.")
+        raise ValueError("PAYMENT-SIGNATURE header is empty or exceeds 16KB limit.")
     try:
         raw_bytes = base64.b64decode(text.encode("ascii"), validate=True)
     except (UnicodeEncodeError, binascii.Error, ValueError):
         padded = text + ("=" * ((4 - len(text) % 4) % 4))
         if not re.fullmatch(r"[A-Za-z0-9_-]+={0,2}", padded):
-            raise ValueError("Invalid base64 encoding in X-PAYMENT header.")
+            raise ValueError("Invalid base64 encoding in PAYMENT-SIGNATURE header.")
         try:
             raw_bytes = base64.urlsafe_b64decode(padded.encode("ascii"))
         except Exception as exc:  # noqa: BLE001
-            raise ValueError("Invalid base64 encoding in X-PAYMENT header.") from exc
+            raise ValueError("Invalid base64 encoding in PAYMENT-SIGNATURE header.") from exc
     try:
         parsed = json.loads(raw_bytes.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise ValueError(f"Invalid JSON in X-PAYMENT header: {exc}") from exc
+        raise ValueError(f"Invalid JSON in PAYMENT-SIGNATURE header: {exc}") from exc
     if not isinstance(parsed, dict):
-        raise ValueError("Decoded X-PAYMENT payload must be a JSON object.")
+        raise ValueError("Decoded PAYMENT-SIGNATURE payload must be a JSON object.")
     return parsed
+
+
+def encode_x402_payment_required(payload: dict[str, Any]) -> str:
+    raw = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return base64.b64encode(raw).decode("ascii")
 
 
 def encode_x402_payment_response(receipt: dict[str, Any]) -> str:
@@ -1232,7 +1339,12 @@ def _x402_payment_keys(payment_payload: dict[str, Any]) -> tuple[str, str | None
     payment_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     auth_key: str | None = None
     inner = payment_payload.get("payload")
-    network = str(payment_payload.get("network") or "").strip().lower()
+    accepted = payment_payload.get("accepted")
+    network = (
+        str(accepted.get("network") or "").strip().lower()
+        if isinstance(accepted, dict)
+        else str(payment_payload.get("network") or "").strip().lower()
+    )
     if isinstance(inner, dict):
         auth = inner.get("authorization")
         if isinstance(auth, dict):
@@ -1276,10 +1388,10 @@ def payai_verify_payment(
     facilitator_url: str = PAYAI_FACILITATOR_URL,
     timeout_s: float = 10.0,
 ) -> dict[str, Any]:
-    """Pure-stdlib PayAI Facilitator /verify call for x402 v1 payments."""
+    """Pure-stdlib PayAI Facilitator /verify call for x402 v2 payments."""
     url = f"{facilitator_url.rstrip('/')}/verify"
     body = {
-        "x402Version": 1,
+        "x402Version": X402_VERSION,
         "paymentPayload": payment_payload,
         "paymentRequirements": payment_requirements,
     }
@@ -1306,10 +1418,10 @@ def payai_settle_payment(
     facilitator_url: str = PAYAI_FACILITATOR_URL,
     timeout_s: float = 25.0,
 ) -> dict[str, Any]:
-    """Pure-stdlib PayAI Facilitator /settle call for verified x402 v1 payments."""
+    """Pure-stdlib PayAI Facilitator /settle call for verified x402 v2 payments."""
     url = f"{facilitator_url.rstrip('/')}/settle"
     body = {
-        "x402Version": 1,
+        "x402Version": X402_VERSION,
         "paymentPayload": payment_payload,
         "paymentRequirements": payment_requirements,
     }
@@ -3737,8 +3849,8 @@ def create_server(
         headers = {
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-            "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, X-PAYMENT, PAYMENT-SIGNATURE",
-            "Access-Control-Expose-Headers": "X-PAYMENT-RESPONSE, PAYMENT-REQUIRED",
+            "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, PAYMENT-SIGNATURE, X-PAYMENT",
+            "Access-Control-Expose-Headers": "PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-PAYMENT-RESPONSE",
         }
         if extra:
             headers.update(extra)
@@ -3763,13 +3875,23 @@ def create_server(
                 extra_headers,
             )
 
+        def _pqc_402(
+            *,
+            error_message: str | None = None,
+            invalid_reason: str | None = None,
+        ) -> tuple[int, dict[str, Any], dict[str, str]]:
+            payload_402 = build_pqc_x402_payment_required_payload(
+                wallet,
+                error_message=error_message,
+                invalid_reason=invalid_reason,
+            )
+            hdrs = dict(extra_headers)
+            hdrs["PAYMENT-REQUIRED"] = encode_x402_payment_required(payload_402)
+            return int(HTTPStatus.PAYMENT_REQUIRED), payload_402, hdrs
+
         if not raw_x_payment:
             telemetry.record(client_ip, "x402_challenge", host="audit-batch:unpaid_post", referrer=referer)
-            return (
-                int(HTTPStatus.PAYMENT_REQUIRED),
-                build_pqc_x402_payment_required_payload(wallet),
-                extra_headers,
-            )
+            return _pqc_402()
 
         # Validate batch arguments BEFORE verifying or settling any USDC payment!
         try:
@@ -3785,30 +3907,33 @@ def create_server(
         try:
             payment_payload = decode_x402_payment_header(raw_x_payment)
         except ValueError as exc:
-            return (
-                int(HTTPStatus.PAYMENT_REQUIRED),
-                build_pqc_x402_payment_required_payload(
-                    wallet,
-                    error_message=f"Invalid X-PAYMENT header: {exc}",
-                    invalid_reason="invalid_payment_header",
-                ),
-                extra_headers,
+            return _pqc_402(
+                error_message=f"Invalid PAYMENT-SIGNATURE header: {exc}",
+                invalid_reason="invalid_payment_header",
             )
 
-        ver = payment_payload.get("x402Version", 1)
-        if ver != 1 or isinstance(ver, bool):
-            return (
-                int(HTTPStatus.PAYMENT_REQUIRED),
-                build_pqc_x402_payment_required_payload(
-                    wallet,
-                    error_message=f"Unsupported x402Version: {ver!r}. Expected 1.",
-                    invalid_reason="unsupported_x402_version",
-                ),
-                extra_headers,
+        ver = payment_payload.get("x402Version")
+        if ver != X402_VERSION or isinstance(ver, bool):
+            return _pqc_402(
+                error_message=f"Unsupported x402Version: {ver!r}. Expected {X402_VERSION}.",
+                invalid_reason="unsupported_x402_version",
             )
 
-        scheme = str(payment_payload.get("scheme") or "").strip().lower()
-        network = str(payment_payload.get("network") or "").strip().lower()
+        accepted = payment_payload.get("accepted")
+        if not isinstance(accepted, dict):
+            return _pqc_402(
+                error_message="PAYMENT-SIGNATURE payload is missing required `accepted` object.",
+                invalid_reason="invalid_payment_payload",
+            )
+
+        if not isinstance(payment_payload.get("payload"), dict) or not payment_payload["payload"]:
+            return _pqc_402(
+                error_message="PAYMENT-SIGNATURE payload is missing required `payload` object.",
+                invalid_reason="invalid_payment_payload",
+            )
+
+        scheme = str(accepted.get("scheme") or "").strip().lower()
+        network = str(accepted.get("network") or "").strip().lower()
         matched_req = next(
             (
                 req
@@ -3818,39 +3943,40 @@ def create_server(
             None,
         )
         if matched_req is None:
-            return (
-                int(HTTPStatus.PAYMENT_REQUIRED),
-                build_pqc_x402_payment_required_payload(
-                    wallet,
-                    error_message=f"Unsupported payment scheme/network: {scheme!r}/{network!r}. Expected exact/base or exact/polygon.",
-                    invalid_reason="unsupported_scheme_or_network",
+            return _pqc_402(
+                error_message=(
+                    f"Unsupported payment scheme/network: {scheme!r}/{network!r}. "
+                    f"Expected exact/{X402_NETWORK_BASE} or exact/{X402_NETWORK_POLYGON}."
                 ),
-                extra_headers,
+                invalid_reason="unsupported_scheme_or_network",
+            )
+
+        acc_asset = str(accepted.get("asset") or "").strip().lower()
+        acc_pay_to = str(accepted.get("payTo") or "").strip().lower()
+        acc_amount = str(accepted.get("amount") or "").strip()
+        if (
+            (acc_asset and acc_asset != str(matched_req["asset"]).lower())
+            or (acc_pay_to and acc_pay_to != str(matched_req["payTo"]).lower())
+            or (acc_amount and acc_amount != str(matched_req["amount"]))
+        ):
+            return _pqc_402(
+                error_message="Payment `accepted` terms do not match required asset, payTo, or amount.",
+                invalid_reason="payment_terms_mismatch",
             )
 
         pay_hash, auth_key = _x402_payment_keys(payment_payload)
         if telemetry.is_x402_payment_used(pay_hash, auth_key):
-            return (
-                int(HTTPStatus.PAYMENT_REQUIRED),
-                build_pqc_x402_payment_required_payload(
-                    wallet,
-                    error_message="This x402 payment authorization has already been settled (replay rejected).",
-                    invalid_reason="payment_already_used",
-                ),
-                extra_headers,
+            return _pqc_402(
+                error_message="This x402 payment authorization has already been settled (replay rejected).",
+                invalid_reason="payment_already_used",
             )
 
         keys = (pay_hash,) if not auth_key else (pay_hash, auth_key)
         with x402_inflight_lock:
             if any(k in x402_inflight for k in keys):
-                return (
-                    int(HTTPStatus.PAYMENT_REQUIRED),
-                    build_pqc_x402_payment_required_payload(
-                        wallet,
-                        error_message="This x402 payment authorization is currently being processed.",
-                        invalid_reason="payment_in_flight",
-                    ),
-                    extra_headers,
+                return _pqc_402(
+                    error_message="This x402 payment authorization is currently being processed.",
+                    invalid_reason="payment_in_flight",
                 )
             for k in keys:
                 x402_inflight.add(k)
@@ -3867,14 +3993,9 @@ def create_server(
                     if isinstance(verify_res, dict)
                     else "payment_verification_failed"
                 )
-                return (
-                    int(HTTPStatus.PAYMENT_REQUIRED),
-                    build_pqc_x402_payment_required_payload(
-                        wallet,
-                        error_message=f"x402 payment verification failed: {reason}",
-                        invalid_reason=reason,
-                    ),
-                    extra_headers,
+                return _pqc_402(
+                    error_message=f"x402 payment verification failed: {reason}",
+                    invalid_reason=reason,
                 )
 
             t0 = time.monotonic()
@@ -3892,14 +4013,9 @@ def create_server(
                     if isinstance(settle_res, dict)
                     else "payment_settlement_failed"
                 )
-                return (
-                    int(HTTPStatus.PAYMENT_REQUIRED),
-                    build_pqc_x402_payment_required_payload(
-                        wallet,
-                        error_message=f"x402 payment settlement failed: {reason}",
-                        invalid_reason=reason,
-                    ),
-                    extra_headers,
+                return _pqc_402(
+                    error_message=f"x402 payment settlement failed: {reason}",
+                    invalid_reason=reason,
                 )
 
             receipt = {
@@ -3918,7 +4034,7 @@ def create_server(
                 network=receipt["network"],
                 payer=receipt["payer"],
                 tx_hash=receipt["transaction"],
-                amount_atomic=str(matched_req["maxAmountRequired"]),
+                amount_atomic=str(matched_req["amount"]),
                 host_count=len(parsed_args["clean_hosts"]),
             )
             telemetry.record(
@@ -3927,7 +4043,9 @@ def create_server(
                 host=f"audit-batch:{len(parsed_args['clean_hosts'])}",
                 referrer=referer,
             )
-            extra_headers["X-PAYMENT-RESPONSE"] = encode_x402_payment_response(receipt)
+            encoded_receipt = encode_x402_payment_response(receipt)
+            extra_headers["PAYMENT-RESPONSE"] = encoded_receipt
+            extra_headers["X-PAYMENT-RESPONSE"] = encoded_receipt
             return (
                 int(HTTPStatus.OK),
                 {
@@ -4120,11 +4238,19 @@ def create_server(
 
             if path in ("/api/v1/audit-batch", "/api/v1/audit-batch/"):
                 raw_x_payment = (
-                    self.headers.get("X-PAYMENT")
-                    or self.headers.get("PAYMENT-SIGNATURE")
+                    self.headers.get("PAYMENT-SIGNATURE")
+                    or self.headers.get("X-PAYMENT")
                     or ""
                 ).strip()
                 if not raw_x_payment:
+                    raw_len = self.headers.get("Content-Length")
+                    if raw_len:
+                        try:
+                            nbytes = int(raw_len)
+                            if 0 < nbytes <= MCP_MAX_JSON_BODY_BYTES:
+                                _ = self.rfile.read(nbytes)
+                        except Exception:  # noqa: BLE001
+                            pass
                     status, resp_payload, extra = _handle_x402_batch_post({}, "", client_ip, referer)
                     body_bytes = (json.dumps(resp_payload, ensure_ascii=False) + "\n").encode("utf-8")
                     self._send_bytes(
@@ -4303,7 +4429,17 @@ def create_server(
                 return
 
             if path == "/favicon.ico":
-                self._send_bytes(HTTPStatus.NO_CONTENT, b"", "image/x-icon", cors=False, extra_headers={"Cache-Control": "public, max-age=86400"})
+                fav_path = web_dir / "favicon.ico"
+                if not fav_path.is_file():
+                    fav_path = ROOT / "web" / "favicon.ico"
+                fav_bytes = fav_path.read_bytes() if fav_path.is_file() else DEFAULT_FAVICON_ICO_BYTES
+                self._send_bytes(
+                    HTTPStatus.OK,
+                    fav_bytes,
+                    "image/x-icon",
+                    cors=False,
+                    extra_headers={"Cache-Control": "public, max-age=86400"},
+                )
                 return
 
             if path == "/" or path == "/index.html":
@@ -4536,7 +4672,12 @@ def create_server(
                     body_bytes,
                     "application/json; charset=utf-8",
                     cors=False,
-                    extra_headers=_x402_cors_headers({"Cache-Control": "no-store"}),
+                    extra_headers=_x402_cors_headers(
+                        {
+                            "Cache-Control": "no-store",
+                            "PAYMENT-REQUIRED": encode_x402_payment_required(payload_402),
+                        }
+                    ),
                 )
                 return
 
