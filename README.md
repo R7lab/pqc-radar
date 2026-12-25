@@ -89,3 +89,9 @@ python3 -m unittest discover -s tests -v
 ## License
 
 MIT — © 2026 R7lab
+
+## Deep-Dive & Companion Tools
+
+- **Empirical Write-Up**: [RFC 8446 §4.2.8 Empty-`key_share` 5-Group ML-KEM Wire Census (`2026-12-25`)](docs/wire-census-2026-12.md)
+- **AI Search Readiness (`GEO/AEO`, `/llms.txt`) + PQC TLS Live Auditor**: [https://r7ai.xyz/geo](https://r7ai.xyz/geo)
+- **R7Lab 256MB Apify MCP Tools**: [R7lab/r7lab-mcp-actors](https://github.com/R7lab/r7lab-mcp-actors)
