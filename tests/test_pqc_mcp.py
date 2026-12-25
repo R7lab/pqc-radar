@@ -219,6 +219,7 @@ class PqcMcpServerTests(unittest.TestCase):
         init_res = json.loads(raw.decode("utf-8"))
         self.assertEqual(init_res["result"]["protocolVersion"], "2025-03-26")
         self.assertEqual(init_res["result"]["serverInfo"]["name"], "pqc-radar")
+        self.assertEqual(init_res["result"]["serverInfo"]["version"], "1.1.0")
 
         # 2. notifications/initialized -> 202 empty body
         status, hdrs, raw = _http_req(
@@ -244,6 +245,18 @@ class PqcMcpServerTests(unittest.TestCase):
             [t["name"] for t in tools],
             ["audit_host_pqc_tls_ssh", "get_top50_pqc_census", "evaluate_pqc_ci_policy"],
         )
+        for tool in tools:
+            ann = tool.get("annotations")
+            self.assertIsInstance(ann, dict, tool["name"])
+            self.assertTrue(ann.get("title"), tool["name"])
+            self.assertIs(ann.get("readOnlyHint"), True, tool["name"])
+            self.assertIs(ann.get("destructiveHint"), False, tool["name"])
+            self.assertIs(ann.get("idempotentHint"), True, tool["name"])
+            expected_open = tool["name"] != "get_top50_pqc_census"
+            self.assertIs(ann.get("openWorldHint"), expected_open, tool["name"])
+            out_schema = tool.get("outputSchema")
+            self.assertIsInstance(out_schema, dict, tool["name"])
+            self.assertEqual(out_schema.get("required"), ["tool", "data", "_meta"], tool["name"])
 
         # 4. JSON-RPC batch (ping + notification)
         status, _, raw = _http_req(
@@ -361,6 +374,17 @@ class PqcMcpServerTests(unittest.TestCase):
         )
         data_cat = json.loads(resp_cat["result"]["content"][0]["text"])["data"]
         self.assertEqual(data_cat["matched_count"], 10)
+        self.assertEqual(
+            resp_cat["result"]["structuredContent"]["data"]["matched_count"], 10
+        )
+
+        # Single-host census lookup filter
+        resp_host, _ = self._call_tool(
+            "get_top50_pqc_census", {"host": "openai.com"}
+        )
+        data_host = json.loads(resp_host["result"]["content"][0]["text"])["data"]
+        self.assertEqual(data_host["host"], "openai.com")
+        self.assertEqual([d["host"] for d in data_host["domains"]], ["openai.com"])
 
     def test_tool_evaluate_pqc_ci_policy(self):
         # Mixed pass/fail: cloudflare.com passes, github.com fails

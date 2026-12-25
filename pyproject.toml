@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pqc-radar"
-version = "1.0.0"
+version = "1.1.0"
 description = "Zero-dependency RFC 8446 §4.2.8 Post-Quantum TLS 1.3 (ML-KEM) & SSH wire auditor, Top-50 census, CI gate, and MCP server (Streamable-HTTP & local stdio)."
 readme = "README.md"
 license = { text = "MIT" }

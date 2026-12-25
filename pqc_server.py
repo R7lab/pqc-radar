@@ -120,7 +120,7 @@ ALLOWED_CLIENT_EVENTS = frozenset({"ci_copy", "badge_copy", "mcp_copy"})
 
 MCP_PROTOCOL_VERSION = "2025-03-26"
 MCP_SERVER_NAME = "pqc-radar"
-MCP_SERVER_VERSION = "1.0.0"
+MCP_SERVER_VERSION = "1.1.0"
 MCP_PUBLIC_URL = "https://pqc.r7ai.xyz/api/mcp"
 MCP_RATE_LIMIT_MAX_REQ = 30
 MCP_RATE_LIMIT_WINDOW_S = 3600.0
@@ -130,40 +130,104 @@ MCP_MAX_BATCH_SIZE = 20
 MCP_CI_MAX_HOSTS = 10
 MCP_CENSUS_FILTERS = frozenset({"all", "ready", "holdout", "cnsa2", "pure_mlkem", "inversion"})
 
+_MCP_META_OUTPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "server": {"type": "string"},
+        "tool": {"type": "string"},
+        "elapsed_ms": {"type": "integer"},
+        "web_ui": {"type": "string"},
+        "github": {"type": "string"},
+        "remaining_calls_this_hour": {"type": "integer"},
+        "transport": {"type": "string"},
+    },
+    "required": ["server", "tool", "elapsed_ms"],
+}
+
 MCP_TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
         "name": "audit_host_pqc_tls_ssh",
         "description": (
-            "Run a wire-level RFC 8446 §4.2.8 empty-key_share HelloRetryRequest audit of a public "
-            "hostname across all 5 NIST ML-KEM TLS 1.3 groups (0x11ec, 0x11eb, 0x11ed, 0x0201, 0x0202), "
-            "leaf X.509 certificate key/expiry, optional SSH :22 KEXINIT post-quantum support, "
-            "and HTTPS/SSH protocol-inversion detection."
+            "Run a live wire-level RFC 8446 §4.2.8 empty-key_share HelloRetryRequest audit on a single "
+            "public hostname across all 5 NIST ML-KEM TLS 1.3 groups (0x11ec, 0x11eb, 0x11ed, 0x0201, 0x0202), "
+            "leaf X.509 certificate key/expiry, optional SSH :22 KEXINIT post-quantum support, and HTTPS/SSH "
+            "protocol-inversion detection. Use this for deep single-host inspection (use evaluate_pqc_ci_policy "
+            "for 1-10 host pass/fail CI gating, or get_top50_pqc_census for zero-network cached benchmarks). "
+            "Pass a domain or HTTPS URL in `host`; private/loopback IPs are rejected for SSRF safety unless "
+            "self-hosted with --allow-private. Set `check_ssh=false` to skip port 22 and avoid firewall timeouts. "
+            "Returns JSON `{tool, data: {host, cached, probed_at, report_url, badge_url, verdict, tls, leaf_cert, ssh}, _meta}` "
+            "(unreachable SSH ports populate `ssh.error` without failing TLS; invalid hosts return `isError: true`). "
+            "Read-only handshake probe with zero state mutation, no API key required, 30 calls/hr per IP, ~1.5-3.5s latency (10-min cache)."
         ),
+        "annotations": {
+            "title": "Audit Single Host Post-Quantum TLS & SSH",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": True,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
                 "host": {
                     "type": "string",
-                    "description": "Public domain name or HTTPS URL to audit (e.g. 'github.com', 'microsoft.com', 'binance.com').",
+                    "description": "Public domain name or HTTPS URL to audit (e.g. 'github.com', 'microsoft.com', 'binance.com'). Rejects private/loopback IPs.",
                     "minLength": 3,
                     "maxLength": 255,
                 },
                 "check_ssh": {
                     "type": "boolean",
-                    "description": "Include SSH :22 KEXINIT post-quantum check and protocol-inversion detection (default true).",
+                    "description": "Include SSH :22 KEXINIT post-quantum check and protocol-inversion detection (default true; set false to skip port 22).",
                     "default": True,
                 },
             },
             "required": ["host"],
             "additionalProperties": False,
         },
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "tool": {"type": "string"},
+                "data": {
+                    "type": "object",
+                    "properties": {
+                        "host": {"type": "string"},
+                        "cached": {"type": "boolean"},
+                        "probed_at": {"type": "string"},
+                        "report_url": {"type": "string"},
+                        "badge_url": {"type": "string"},
+                        "verdict": {"type": "object"},
+                        "tls": {"type": "object"},
+                        "leaf_cert": {"type": "object"},
+                        "ssh": {"type": "object"},
+                    },
+                    "required": ["host", "cached", "verdict", "tls", "leaf_cert", "ssh"],
+                },
+                "_meta": _MCP_META_OUTPUT_SCHEMA,
+            },
+            "required": ["tool", "data", "_meta"],
+        },
     },
     {
         "name": "get_top50_pqc_census",
         "description": (
-            "Query PQC-Radar's live Top-50 Post-Quantum TLS 1.3 & SSH wire census with summary "
-            "adoption counts and filtered domain matches (all, ready, holdout, cnsa2, pure_mlkem, inversion)."
+            "Query PQC-Radar's cached Top-50 Post-Quantum TLS 1.3 & SSH wire census with aggregate adoption "
+            "rates and filtered domain rows. Use this for instant zero-network benchmark lookups (use "
+            "audit_host_pqc_tls_ssh for fresh live probing of any arbitrary domain). Optional `filter`, "
+            "`category` (case-insensitive substring), and `host` (case-insensitive exact or substring match, "
+            "e.g. 'openai.com' or 'github') combine with logical AND; omitting all parameters returns all 50 "
+            "domains plus `summary.available_categories`. Returns JSON `{tool, data: {captured_at, baseline_date, "
+            "filter, category, host, summary, matched_count, domains[]}, _meta}` (unmatched queries return "
+            "`matched_count: 0` and `domains: []`). Local read-only lookup with zero outbound network traffic, "
+            "no API key required, 30 calls/hr per IP, <5ms latency."
         ),
+        "annotations": {
+            "title": "Query Cached Top-50 PQC TLS/SSH Census",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -175,20 +239,60 @@ MCP_TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 },
                 "category": {
                     "type": "string",
-                    "description": "Optional case-insensitive category filter (e.g. 'AI Frontier', 'Cloud & Dev Infra', 'Crypto', 'Big Tech', 'Finance').",
+                    "description": "Optional case-insensitive category substring (e.g. 'AI Frontier', 'Cloud & Dev Infra', 'Crypto', 'Big Tech', 'Finance').",
                     "maxLength": 80,
+                },
+                "host": {
+                    "type": "string",
+                    "description": "Optional case-insensitive domain substring or exact hostname to look up inside the census (e.g. 'openai.com', 'stripe').",
+                    "maxLength": 255,
                 },
             },
             "additionalProperties": False,
+        },
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "tool": {"type": "string"},
+                "data": {
+                    "type": "object",
+                    "properties": {
+                        "captured_at": {"type": ["string", "null"]},
+                        "baseline_date": {"type": ["string", "null"]},
+                        "filter": {"type": "string"},
+                        "category": {"type": ["string", "null"]},
+                        "host": {"type": ["string", "null"]},
+                        "summary": {"type": "object"},
+                        "matched_count": {"type": "integer"},
+                        "domains": {"type": "array", "items": {"type": "object"}},
+                    },
+                    "required": ["filter", "summary", "matched_count", "domains"],
+                },
+                "_meta": _MCP_META_OUTPUT_SCHEMA,
+            },
+            "required": ["tool", "data", "_meta"],
         },
     },
     {
         "name": "evaluate_pqc_ci_policy",
         "description": (
-            "Concurrently audit 1-10 public hostnames against a Post-Quantum TLS 1.3, CNSA 2.0, "
-            "SSH protocol-inversion, and certificate-expiry CI gate policy, returning a pass/fail "
-            "verdict, per-host failures, and ready-to-paste R7lab/pqc-radar@v1 GitHub Action YAML."
+            "Concurrently audit 1-10 public hostnames against a Post-Quantum TLS 1.3, NSA CNSA 2.0, SSH "
+            "protocol-inversion, and leaf-certificate-expiry CI gate policy, returning a pass/fail verdict and "
+            "ready-to-paste R7lab/pqc-radar@v1 GitHub Action YAML. Use this for batch compliance gating (use "
+            "audit_host_pqc_tls_ssh for full single-host wire details). `hosts` accepts 1-10 public FQDNs "
+            "(deduplicated; rejects private/loopback IPs); set `min_cert_days=0` to disable expiry checks, "
+            "`require_cnsa2=true` to require SecP384r1MLKEM1024 (0x11ed), and `fail_on_inversion=false` to "
+            "ignore SSH/HTTPS mismatches. Returns JSON `{tool, data: {passed, policy, summary, hosts[], failures[], "
+            "github_action_yaml}, _meta}`; unreachable hosts record `PROBE_ERROR` in `failures` without aborting "
+            "the batch. Read-only network probe with zero state mutation, no API key required, 30 calls/hr per IP, ~2-6s latency."
         ),
+        "annotations": {
+            "title": "Evaluate Multi-Host PQC CI Gate Policy",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": True,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -197,7 +301,7 @@ MCP_TOOL_DEFINITIONS: list[dict[str, Any]] = [
                     "items": {"type": "string", "minLength": 3, "maxLength": 255},
                     "minItems": 1,
                     "maxItems": MCP_CI_MAX_HOSTS,
-                    "description": "1 to 10 public hostnames to evaluate (e.g. ['cloudflare.com', 'github.com']).",
+                    "description": "1 to 10 public hostnames to evaluate (e.g. ['cloudflare.com', 'github.com']). Deduplicated automatically; private IPs rejected.",
                 },
                 "require_https_pqc": {
                     "type": "boolean",
@@ -224,6 +328,26 @@ MCP_TOOL_DEFINITIONS: list[dict[str, Any]] = [
             },
             "required": ["hosts"],
             "additionalProperties": False,
+        },
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "tool": {"type": "string"},
+                "data": {
+                    "type": "object",
+                    "properties": {
+                        "passed": {"type": "boolean"},
+                        "policy": {"type": "object"},
+                        "summary": {"type": "object"},
+                        "hosts": {"type": "array", "items": {"type": "object"}},
+                        "failures": {"type": "array", "items": {"type": "string"}},
+                        "github_action_yaml": {"type": "string"},
+                    },
+                    "required": ["passed", "policy", "summary", "hosts", "failures", "github_action_yaml"],
+                },
+                "_meta": _MCP_META_OUTPUT_SCHEMA,
+            },
+            "required": ["tool", "data", "_meta"],
         },
     },
 ]
@@ -590,7 +714,9 @@ def build_mcp_discovery_payload(rate_limit_per_hour: int = MCP_RATE_LIMIT_MAX_RE
             {
                 "name": t["name"],
                 "description": t["description"],
+                "annotations": t["annotations"],
                 "inputSchema": t["inputSchema"],
+                "outputSchema": t["outputSchema"],
             }
             for t in MCP_TOOL_DEFINITIONS
         ],
@@ -2264,6 +2390,15 @@ class PqcRadarRuntime:
                     raise ValueError("`category` must be <= 80 characters.")
             cat_filter_low = cat_filter.lower()
 
+            raw_host_flt = arguments.get("host")
+            host_filter = ""
+            if raw_host_flt is not None:
+                if not isinstance(raw_host_flt, str):
+                    raise ValueError("`host` must be a string.")
+                host_filter = raw_host_flt.strip().lower()
+                if len(host_filter) > 255:
+                    raise ValueError("`host` must be <= 255 characters.")
+
             ready_cnt = 0
             holdout_cnt = 0
             cnsa2_cnt = 0
@@ -2299,6 +2434,8 @@ class PqcRadarRuntime:
                     inv_cnt += 1
 
                 if cat_filter_low and cat_filter_low not in cat.lower():
+                    continue
+                if host_filter and host_filter not in h.lower():
                     continue
                 if flt == "ready" and not https_pqc:
                     continue
@@ -2339,6 +2476,7 @@ class PqcRadarRuntime:
                 "baseline_date": self.census_baseline_date,
                 "filter": flt,
                 "category": cat_filter or None,
+                "host": host_filter or None,
                 "summary": {
                     "total_hosts": total_hosts,
                     "tls_pqc_ready": ready_cnt,
@@ -2754,6 +2892,7 @@ class PqcRadarRuntime:
                                 "text": json.dumps(envelope, ensure_ascii=False, indent=2),
                             }
                         ],
+                        "structuredContent": envelope,
                         "isError": False,
                         "_meta": meta_footer,
                     },
