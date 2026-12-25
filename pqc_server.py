@@ -54,6 +54,9 @@ SELF_ALLOWLIST_HOSTS = frozenset({"r7ai.xyz", "www.r7ai.xyz", "pqc.r7ai.xyz"})
 HOSTNAME_RE = re.compile(
     r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
 )
+LOCAL_HOSTNAME_RE = re.compile(
+    r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$"
+)
 IP_LITERAL_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
 BADGE_PATH_RE = re.compile(r"^/badge/([^/]+)\.svg$")
 SITE_PATH_RE = re.compile(r"^/site/([^/]+)/?$")
@@ -289,6 +292,72 @@ def validate_public_hostname(
 
 
 normalize_public_host = validate_public_hostname
+
+
+def validate_local_hostname(
+    raw: str,
+    resolver: Callable[..., list[Any]] = socket.getaddrinfo,
+) -> str:
+    """Normalize and validate a hostname or IP literal for local stdio VPC auditing.
+
+    ONLY used when `--stdio --allow-private` is explicitly enabled on a local machine.
+    HTTP server endpoints ALWAYS use `validate_public_hostname`.
+    """
+    if not isinstance(raw, str):
+        raise ValueError("Hostname must be a string.")
+    s = raw.strip().lower()
+    if not s:
+        raise ValueError("Hostname is required.")
+
+    if s.startswith("http://") or s.startswith("https://"):
+        parsed = urlparse(s)
+        if parsed.username or parsed.password or parsed.port is not None:
+            raise ValueError("URLs with credentials or explicit ports are not allowed.")
+        s = (parsed.hostname or "").strip().lower()
+    else:
+        if any(ch in s for ch in ("@", "?", "#", "\\", " ", ";", "`", "$", "|", "&")):
+            raise ValueError("Invalid characters in hostname.")
+        s = s.split("/", 1)[0].strip().lower()
+        if s.startswith("[") and s.endswith("]"):
+            s = s[1:-1].strip()
+
+    if not s:
+        raise ValueError("Hostname is required.")
+
+    # Accept raw IPv4 / IPv6 literals directly in local --allow-private mode.
+    try:
+        ip_obj = ipaddress.ip_address(s)
+        return str(ip_obj)
+    except ValueError:
+        pass
+
+    if ":" in s:
+        raise ValueError("Invalid characters in hostname.")
+
+    s = s.rstrip(".")
+    if not s or not LOCAL_HOSTNAME_RE.match(s):
+        raise ValueError(f"Invalid hostname: {raw!r}")
+
+    try:
+        infos = resolver(s, 443, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise ValueError(f"DNS resolution failed for {s}: {exc}") from exc
+
+    if not infos:
+        raise ValueError(f"No DNS records found for {s}")
+
+    return s
+
+
+def validate_mcp_hostname(
+    raw: str,
+    *,
+    allow_private: bool = False,
+    resolver: Callable[..., list[Any]] = socket.getaddrinfo,
+) -> str:
+    if allow_private:
+        return validate_local_hostname(raw, resolver=resolver)
+    return validate_public_hostname(raw, resolver=resolver)
 
 
 def _mcp_jsonrpc_result(req_id: Any, result: dict[str, Any]) -> dict[str, Any]:
@@ -1947,116 +2016,138 @@ def _normalize_census_host_row(
     return h_key, norm
 
 
-def create_server(
-    host: str = "127.0.0.1",
-    port: int = 8787,
-    web_index: Path = DEFAULT_WEB_INDEX,
-    census_path: Path = DEFAULT_CENSUS_PATH,
-    telemetry_db: Path = DEFAULT_TELEMETRY_DB,
-    prober: Callable[..., dict[str, Any]] = pqc_audit.audit_host_surface,
-    resolver: Callable[..., list[Any]] = socket.getaddrinfo,
-    rate_limit_max_req: int = RATE_LIMIT_MAX_REQ,
-    rate_limit_window_s: float = RATE_LIMIT_WINDOW_S,
-    mcp_rate_limit_max_req: int = MCP_RATE_LIMIT_MAX_REQ,
-    mcp_rate_limit_window_s: float = MCP_RATE_LIMIT_WINDOW_S,
-    api_census_path: Path | None = None,
-) -> ThreadingHTTPServer:
-    cache = TTLCache()
-    limiter = RateLimiter(max_requests=rate_limit_max_req, window_seconds=rate_limit_window_s)
-    alert_limiter = RateLimiter(max_requests=ALERT_RATE_LIMIT_MAX_REQ, window_seconds=ALERT_RATE_LIMIT_WINDOW_S)
-    telemetry_limiter = RateLimiter(
-        max_requests=TELEMETRY_RATE_LIMIT_MAX_REQ,
-        window_seconds=TELEMETRY_RATE_LIMIT_WINDOW_S,
-    )
-    mcp_limiter = RateLimiter(max_requests=mcp_rate_limit_max_req, window_seconds=mcp_rate_limit_window_s)
-    mcp_sessions_lock = threading.Lock()
-    mcp_sessions: dict[str, float] = {}
-    telemetry = TelemetryStore(telemetry_db)
-    probe_sem = threading.Semaphore(MAX_CONCURRENT_PROBES)
-    inflight_lock = threading.Lock()
-    inflight_events: dict[str, threading.Event] = {}
-    web_dir = web_index.parent
-    census_hosts: dict[str, dict[str, Any]] = {}
-    census_hosts_ordered: list[str] = []
-    top50_hosts_ordered: list[str] = []
-    census_changes: dict[str, dict[str, Any]] = {}
-    census_overall: dict[str, Any] = {}
-    census_pq_matrix_summary: dict[str, int] = {}
-    census_captured_at: str | None = None
-    census_baseline_date: str | None = None
-    if census_path.exists():
-        try:
-            c_raw = json.loads(census_path.read_text(encoding="utf-8"))
-            census_captured_at = _infer_census_timestamp(c_raw, census_path, utc_iso())
-            census_baseline_date = c_raw.get("baseline_date")
-            census_overall = dict(c_raw.get("overall") or {})
-            census_pq_matrix_summary = dict(c_raw.get("pq_matrix_summary") or {})
-            for ch in c_raw.get("changes_since_baseline", []):
-                ch_host = str(ch.get("host") or "").strip().lower()
-                if ch_host:
-                    census_changes[ch_host] = ch
-            for row in c_raw.get("hosts", []):
-                parsed_row = _normalize_census_host_row(row, default_probed_at=census_captured_at)
-                if not parsed_row:
-                    continue
-                h_key, norm_row = parsed_row
-                if h_key not in census_hosts:
-                    census_hosts[h_key] = norm_row
-                    census_hosts_ordered.append(h_key)
-                    top50_hosts_ordered.append(h_key)
-                    cache.set(h_key, dict(norm_row), ttl_seconds=PREWARM_TTL_SECONDS)
-        except Exception:  # noqa: BLE001
-            pass
+class PqcRadarRuntime:
+    """Shared census cache, singleflight prober, and MCP 2025-03-26 JSON-RPC engine.
 
-    effective_api_census_path = (
-        api_census_path
-        if api_census_path is not None
-        else (census_path.parent / DEFAULT_API_CENSUS_PATH.name)
-    )
-    if effective_api_census_path.exists():
-        try:
-            api_raw = json.loads(effective_api_census_path.read_text(encoding="utf-8"))
-            api_captured_at = _infer_census_timestamp(
-                api_raw, effective_api_census_path, census_captured_at or utc_iso()
-            )
-            for row in api_raw.get("hosts", []):
-                parsed_row = _normalize_census_host_row(
-                    row,
-                    default_probed_at=api_captured_at,
-                    default_category="API & Infra",
+    Used identically by both Streamable-HTTP (`create_server`, strictly SSRF-guarded)
+    and local NDJSON stdio (`run_stdio_mcp`, with optional `--allow-private` VPC mode).
+    """
+
+    def __init__(
+        self,
+        *,
+        census_path: Path = DEFAULT_CENSUS_PATH,
+        api_census_path: Path | None = None,
+        prober: Callable[..., dict[str, Any]] = pqc_audit.audit_host_surface,
+        resolver: Callable[..., list[Any]] = socket.getaddrinfo,
+        telemetry: TelemetryStore | None = None,
+        probe_limiter: RateLimiter | None = None,
+        mcp_limiter: RateLimiter | None = None,
+        mcp_rate_limit_max_req: int = MCP_RATE_LIMIT_MAX_REQ,
+        allow_private: bool = False,
+        transport: str = "streamable-http",
+    ) -> None:
+        self.prober = prober
+        self.resolver = resolver
+        self.telemetry = telemetry
+        self.probe_limiter = probe_limiter
+        self.mcp_limiter = mcp_limiter
+        self.mcp_rate_limit_max_req = mcp_rate_limit_max_req
+        self.allow_private = bool(allow_private)
+        self.transport = transport
+
+        self.cache = TTLCache()
+        self.probe_sem = threading.Semaphore(MAX_CONCURRENT_PROBES)
+        self.inflight_lock = threading.Lock()
+        self.inflight_events: dict[str, threading.Event] = {}
+        self.mcp_sessions_lock = threading.Lock()
+        self.mcp_sessions: dict[str, float] = {}
+
+        self.census_hosts: dict[str, dict[str, Any]] = {}
+        self.census_hosts_ordered: list[str] = []
+        self.top50_hosts_ordered: list[str] = []
+        self.census_changes: dict[str, dict[str, Any]] = {}
+        self.census_overall: dict[str, Any] = {}
+        self.census_pq_matrix_summary: dict[str, int] = {}
+        self.census_captured_at: str | None = None
+        self.census_baseline_date: str | None = None
+
+        effective_census_path = census_path
+        if not effective_census_path.exists() and census_path == DEFAULT_CENSUS_PATH:
+            cwd_candidate = Path.cwd() / "data" / DEFAULT_CENSUS_PATH.name
+            if cwd_candidate.exists():
+                effective_census_path = cwd_candidate
+
+        if effective_census_path.exists():
+            try:
+                c_raw = json.loads(effective_census_path.read_text(encoding="utf-8"))
+                self.census_captured_at = _infer_census_timestamp(c_raw, effective_census_path, utc_iso())
+                self.census_baseline_date = c_raw.get("baseline_date")
+                self.census_overall = dict(c_raw.get("overall") or {})
+                self.census_pq_matrix_summary = dict(c_raw.get("pq_matrix_summary") or {})
+                for ch in c_raw.get("changes_since_baseline", []):
+                    ch_host = str(ch.get("host") or "").strip().lower()
+                    if ch_host:
+                        self.census_changes[ch_host] = ch
+                for row in c_raw.get("hosts", []):
+                    parsed_row = _normalize_census_host_row(row, default_probed_at=self.census_captured_at)
+                    if not parsed_row:
+                        continue
+                    h_key, norm_row = parsed_row
+                    if h_key not in self.census_hosts:
+                        self.census_hosts[h_key] = norm_row
+                        self.census_hosts_ordered.append(h_key)
+                        self.top50_hosts_ordered.append(h_key)
+                        self.cache.set(h_key, dict(norm_row), ttl_seconds=PREWARM_TTL_SECONDS)
+            except Exception:  # noqa: BLE001
+                pass
+
+        effective_api_census_path = (
+            api_census_path
+            if api_census_path is not None
+            else (effective_census_path.parent / DEFAULT_API_CENSUS_PATH.name)
+        )
+        if effective_api_census_path.exists():
+            try:
+                api_raw = json.loads(effective_api_census_path.read_text(encoding="utf-8"))
+                api_captured_at = _infer_census_timestamp(
+                    api_raw, effective_api_census_path, self.census_captured_at or utc_iso()
                 )
-                if not parsed_row:
-                    continue
-                h_key, norm_row = parsed_row
-                if h_key not in census_hosts:
-                    census_hosts[h_key] = norm_row
-                    census_hosts_ordered.append(h_key)
-                    cache.set(h_key, dict(norm_row), ttl_seconds=PREWARM_TTL_SECONDS)
-        except Exception:  # noqa: BLE001
-            pass
+                for row in api_raw.get("hosts", []):
+                    parsed_row = _normalize_census_host_row(
+                        row,
+                        default_probed_at=api_captured_at,
+                        default_category="API & Infra",
+                    )
+                    if not parsed_row:
+                        continue
+                    h_key, norm_row = parsed_row
+                    if h_key not in self.census_hosts:
+                        self.census_hosts[h_key] = norm_row
+                        self.census_hosts_ordered.append(h_key)
+                        self.cache.set(h_key, dict(norm_row), ttl_seconds=PREWARM_TTL_SECONDS)
+            except Exception:  # noqa: BLE001
+                pass
 
-    sitemap_lastmod = str(census_captured_at)[:10] if census_captured_at else utc_day()
-    sitemap_xml_bytes = build_sitemap_xml(census_hosts_ordered, lastmod=sitemap_lastmod)
-    mcp_discovery_payload = build_mcp_discovery_payload(rate_limit_per_hour=mcp_rate_limit_max_req)
+    def _record_telemetry(
+        self,
+        client_ip: str,
+        event_type: str,
+        host: str | None = None,
+        referrer: str | None = None,
+    ) -> None:
+        if self.telemetry is not None:
+            self.telemetry.record(client_ip, event_type, host=host, referrer=referrer)
 
-    def _register_mcp_session() -> str:
+    def register_mcp_session(self) -> str:
         sid = secrets.token_hex(16)
         now = time.monotonic()
-        with mcp_sessions_lock:
-            mcp_sessions[sid] = now
-            if len(mcp_sessions) > MCP_MAX_SESSIONS:
-                oldest = sorted(mcp_sessions.items(), key=lambda kv: kv[1])[: len(mcp_sessions) // 4]
+        with self.mcp_sessions_lock:
+            self.mcp_sessions[sid] = now
+            if len(self.mcp_sessions) > MCP_MAX_SESSIONS:
+                oldest = sorted(self.mcp_sessions.items(), key=lambda kv: kv[1])[: len(self.mcp_sessions) // 4]
                 for k, _ in oldest:
-                    del mcp_sessions[k]
+                    del self.mcp_sessions[k]
         return sid
 
-    def _remove_mcp_session(sid: str) -> None:
+    def remove_mcp_session(self, sid: str) -> None:
         if not sid:
             return
-        with mcp_sessions_lock:
-            mcp_sessions.pop(sid, None)
+        with self.mcp_sessions_lock:
+            self.mcp_sessions.pop(sid, None)
 
-    def _probe_host_shared(
+    def probe_host_shared(
+        self,
         clean_host: str,
         client_ip: str,
         *,
@@ -2064,55 +2155,64 @@ def create_server(
         bypass_probe_limiter: bool = False,
     ) -> tuple[dict[str, Any], bool]:
         if not force_fresh:
-            cached = cache.get(clean_host)
+            cached = self.cache.get(clean_host)
             if cached is not None:
                 return cached, True
 
         wait_event: threading.Event | None = None
         own_event: threading.Event | None = None
-        with inflight_lock:
+        with self.inflight_lock:
             if not force_fresh:
-                cached = cache.get(clean_host)
+                cached = self.cache.get(clean_host)
                 if cached is not None:
                     return cached, True
-            existing = inflight_events.get(clean_host)
+            existing = self.inflight_events.get(clean_host)
             if existing is not None:
                 wait_event = existing
             else:
-                if not bypass_probe_limiter and not limiter.allow(client_ip):
+                if (
+                    not bypass_probe_limiter
+                    and self.probe_limiter is not None
+                    and not self.probe_limiter.allow(client_ip)
+                ):
                     raise RuntimeError("RATE_LIMITED")
                 own_event = threading.Event()
-                inflight_events[clean_host] = own_event
+                self.inflight_events[clean_host] = own_event
 
         if wait_event is not None:
             wait_event.wait(timeout=15.0)
-            cached = cache.get(clean_host)
+            cached = self.cache.get(clean_host)
             if cached is not None:
                 return cached, True
-            if not bypass_probe_limiter and not limiter.allow(client_ip):
+            if (
+                not bypass_probe_limiter
+                and self.probe_limiter is not None
+                and not self.probe_limiter.allow(client_ip)
+            ):
                 raise RuntimeError("RATE_LIMITED")
-            with probe_sem:
-                res = prober(clean_host, 443, 22, 3.5)
+            with self.probe_sem:
+                res = self.prober(clean_host, 443, 22, 3.5)
             res = dict(res)
             res["probed_at"] = utc_iso()
-            cache.set(clean_host, res)
+            self.cache.set(clean_host, res)
             return res, False
 
         assert own_event is not None
         try:
-            with probe_sem:
-                res = prober(clean_host, 443, 22, 3.5)
+            with self.probe_sem:
+                res = self.prober(clean_host, 443, 22, 3.5)
             res = dict(res)
             res["probed_at"] = utc_iso()
-            cache.set(clean_host, res)
+            self.cache.set(clean_host, res)
             return res, False
         finally:
-            with inflight_lock:
-                if inflight_events.get(clean_host) is own_event:
-                    del inflight_events[clean_host]
+            with self.inflight_lock:
+                if self.inflight_events.get(clean_host) is own_event:
+                    del self.inflight_events[clean_host]
                 own_event.set()
 
-    def _exec_mcp_tool(
+    def exec_mcp_tool(
+        self,
         tool_name: str,
         arguments: dict[str, Any],
         client_ip: str,
@@ -2121,10 +2221,12 @@ def create_server(
         if tool_name == "audit_host_pqc_tls_ssh":
             raw_host = arguments.get("host")
             if not isinstance(raw_host, str) or not raw_host.strip():
-                raise ValueError("`host` is required and must be a public domain name.")
+                raise ValueError("`host` is required and must be a domain name.")
             check_ssh = _mcp_coerce_bool(arguments.get("check_ssh"), default=True, field="check_ssh")
-            clean_host = normalize_public_host(raw_host, resolver=resolver)
-            result, was_cached = _probe_host_shared(
+            clean_host = validate_mcp_hostname(
+                raw_host, allow_private=self.allow_private, resolver=self.resolver
+            )
+            result, was_cached = self.probe_host_shared(
                 clean_host,
                 client_ip,
                 force_fresh=False,
@@ -2160,8 +2262,8 @@ def create_server(
             categories_seen: list[str] = []
             matched: list[dict[str, Any]] = []
 
-            for h in top50_hosts_ordered:
-                row = census_hosts[h]
+            for h in self.top50_hosts_ordered:
+                row = self.census_hosts[h]
                 verdict = row.get("verdict") or {}
                 https = row.get("https") or {}
                 raw_probe = https.get("raw_pqc_probe") or {}
@@ -2221,10 +2323,10 @@ def create_server(
                     }
                 )
 
-            total_hosts = len(top50_hosts_ordered)
+            total_hosts = len(self.top50_hosts_ordered)
             payload = {
-                "captured_at": census_captured_at,
-                "baseline_date": census_baseline_date,
+                "captured_at": self.census_captured_at,
+                "baseline_date": self.census_baseline_date,
                 "filter": flt,
                 "category": cat_filter or None,
                 "summary": {
@@ -2235,8 +2337,8 @@ def create_server(
                     "cnsa2_0x11ed": cnsa2_cnt,
                     "pure_mlkem": pure_cnt,
                     "protocol_inversions": inv_cnt,
-                    "pq_matrix_summary": census_pq_matrix_summary,
-                    "overall": census_overall,
+                    "pq_matrix_summary": self.census_pq_matrix_summary,
+                    "overall": self.census_overall,
                     "available_categories": categories_seen,
                 },
                 "matched_count": len(matched),
@@ -2247,7 +2349,7 @@ def create_server(
         if tool_name == "evaluate_pqc_ci_policy":
             raw_hosts = arguments.get("hosts")
             if not isinstance(raw_hosts, list) or not raw_hosts:
-                raise ValueError("`hosts` must be a non-empty array of 1 to 10 public hostnames.")
+                raise ValueError("`hosts` must be a non-empty array of 1 to 10 hostnames.")
             if len(raw_hosts) > MCP_CI_MAX_HOSTS:
                 raise ValueError(f"`hosts` may contain at most {MCP_CI_MAX_HOSTS} hostnames per call.")
 
@@ -2273,14 +2375,16 @@ def create_server(
             for item in raw_hosts:
                 if not isinstance(item, str) or not item.strip():
                     raise ValueError("Every entry in `hosts` must be a non-empty hostname string.")
-                ch = normalize_public_host(item, resolver=resolver)
+                ch = validate_mcp_hostname(
+                    item, allow_private=self.allow_private, resolver=self.resolver
+                )
                 if ch not in seen:
                     seen.add(ch)
                     clean_hosts.append(ch)
 
             def _audit_one(h: str) -> tuple[str, dict[str, Any], bool]:
                 try:
-                    res, was_cached = _probe_host_shared(
+                    res, was_cached = self.probe_host_shared(
                         h,
                         client_ip,
                         force_fresh=False,
@@ -2395,11 +2499,12 @@ def create_server(
 
         raise KeyError(f"Unknown tool: {tool_name}")
 
-    def _handle_mcp_rpc_message(
+    def handle_mcp_rpc_message(
+        self,
         msg: Any,
         client_ip: str,
-        incoming_sid: str,
-        referer: str | None,
+        incoming_sid: str = "",
+        referer: str | None = None,
     ) -> tuple[int, dict[str, Any] | None, dict[str, str]]:
         extra_headers: dict[str, str] = {}
         if incoming_sid:
@@ -2444,9 +2549,30 @@ def create_server(
             return int(HTTPStatus.ACCEPTED), None, extra_headers
 
         if method == "initialize":
-            sid = _register_mcp_session()
+            sid = self.register_mcp_session()
             extra_headers["Mcp-Session-Id"] = sid
-            telemetry.record(client_ip, "mcp_init", host="pqc-radar", referrer=referer)
+            self._record_telemetry(client_ip, "mcp_init", host="pqc-radar", referrer=referer)
+            if self.transport == "stdio":
+                mode_note = (
+                    " (private/internal VPC targets enabled via --allow-private)"
+                    if self.allow_private
+                    else " (public targets only; pass --allow-private to audit internal VPC origins)"
+                )
+                instructions = (
+                    f"PQC-Radar Local Stdio MCP Server{mode_note}: RFC 8446 §4.2.8 empty-key_share "
+                    "ML-KEM TLS 1.3 & SSH wire auditing, Top-50 PQC census queries, and CI policy "
+                    "evaluation. Tools: audit_host_pqc_tls_ssh, get_top50_pqc_census, "
+                    "evaluate_pqc_ci_policy. Web dashboard: https://pqc.r7ai.xyz | "
+                    "Repo: https://github.com/R7lab/pqc-radar"
+                )
+            else:
+                instructions = (
+                    "PQC-Radar Remote MCP Server: RFC 8446 §4.2.8 empty-key_share ML-KEM "
+                    "TLS 1.3 & SSH wire auditing, Top-50 PQC census queries, and CI policy "
+                    "evaluation. Tools: audit_host_pqc_tls_ssh, get_top50_pqc_census, "
+                    "evaluate_pqc_ci_policy. Web dashboard: https://pqc.r7ai.xyz | "
+                    "Repo: https://github.com/R7lab/pqc-radar"
+                )
             return (
                 int(HTTPStatus.OK),
                 _mcp_jsonrpc_result(
@@ -2458,13 +2584,7 @@ def create_server(
                             "name": MCP_SERVER_NAME,
                             "version": MCP_SERVER_VERSION,
                         },
-                        "instructions": (
-                            "PQC-Radar Remote MCP Server: RFC 8446 §4.2.8 empty-key_share ML-KEM "
-                            "TLS 1.3 & SSH wire auditing, Top-50 PQC census queries, and CI policy "
-                            "evaluation. Tools: audit_host_pqc_tls_ssh, get_top50_pqc_census, "
-                            "evaluate_pqc_ci_policy. Web dashboard: https://pqc.r7ai.xyz | "
-                            "Repo: https://github.com/R7lab/pqc-radar"
-                        ),
+                        "instructions": instructions,
                     },
                 ),
                 extra_headers,
@@ -2474,7 +2594,7 @@ def create_server(
             return int(HTTPStatus.OK), _mcp_jsonrpc_result(req_id, {}), extra_headers
 
         if method == "tools/list":
-            telemetry.record(client_ip, "mcp_list", host="pqc-radar", referrer=referer)
+            self._record_telemetry(client_ip, "mcp_list", host="pqc-radar", referrer=referer)
             return (
                 int(HTTPStatus.OK),
                 _mcp_jsonrpc_result(req_id, {"tools": MCP_TOOL_DEFINITIONS}),
@@ -2506,46 +2626,50 @@ def create_server(
                     extra_headers,
                 )
 
-            allowed, remaining, retry_after = mcp_limiter.check_and_record(client_ip)
-            if not allowed:
-                telemetry.record(client_ip, "mcp_call", host=f"{tool_name}:rate_limited", referrer=referer)
-                limit_payload = {
-                    "error": "rate_limit_exceeded",
-                    "tool": tool_name,
-                    "message": (
-                        f"PQC-Radar MCP rate limit reached ({mcp_rate_limit_max_req} tool calls/hour per IP). "
-                        f"Retry in ~{retry_after}s, or self-host via https://github.com/R7lab/pqc-radar."
-                    ),
-                    "limit_per_hour": mcp_rate_limit_max_req,
-                    "retry_after_seconds": retry_after,
-                }
-                extra_headers["Retry-After"] = str(retry_after)
-                return (
-                    int(HTTPStatus.OK),
-                    _mcp_jsonrpc_result(
-                        req_id,
-                        {
-                            "content": [
-                                {
-                                    "type": "text",
-                                    "text": json.dumps(limit_payload, ensure_ascii=False, indent=2),
-                                }
-                            ],
-                            "isError": True,
-                            "_meta": {
-                                "rate_limited": True,
-                                "retry_after_seconds": retry_after,
+            remaining: int | None = None
+            if self.mcp_limiter is not None:
+                allowed, remaining, retry_after = self.mcp_limiter.check_and_record(client_ip)
+                if not allowed:
+                    self._record_telemetry(
+                        client_ip, "mcp_call", host=f"{tool_name}:rate_limited", referrer=referer
+                    )
+                    limit_payload = {
+                        "error": "rate_limit_exceeded",
+                        "tool": tool_name,
+                        "message": (
+                            f"PQC-Radar MCP rate limit reached ({self.mcp_rate_limit_max_req} tool calls/hour per IP). "
+                            f"Retry in ~{retry_after}s, or self-host via https://github.com/R7lab/pqc-radar."
+                        ),
+                        "limit_per_hour": self.mcp_rate_limit_max_req,
+                        "retry_after_seconds": retry_after,
+                    }
+                    extra_headers["Retry-After"] = str(retry_after)
+                    return (
+                        int(HTTPStatus.OK),
+                        _mcp_jsonrpc_result(
+                            req_id,
+                            {
+                                "content": [
+                                    {
+                                        "type": "text",
+                                        "text": json.dumps(limit_payload, ensure_ascii=False, indent=2),
+                                    }
+                                ],
+                                "isError": True,
+                                "_meta": {
+                                    "rate_limited": True,
+                                    "retry_after_seconds": retry_after,
+                                },
                             },
-                        },
-                    ),
-                    extra_headers,
-                )
+                        ),
+                        extra_headers,
+                    )
 
             t0 = time.monotonic()
             try:
-                data, host_label = _exec_mcp_tool(tool_name, arguments, client_ip)
+                data, host_label = self.exec_mcp_tool(tool_name, arguments, client_ip)
             except ValueError as exc:
-                telemetry.record(client_ip, "mcp_call", host=f"{tool_name}:invalid", referrer=referer)
+                self._record_telemetry(client_ip, "mcp_call", host=f"{tool_name}:invalid", referrer=referer)
                 err_payload = {
                     "error": "invalid_arguments",
                     "tool": tool_name,
@@ -2568,7 +2692,7 @@ def create_server(
                     extra_headers,
                 )
             except Exception as exc:  # noqa: BLE001
-                telemetry.record(client_ip, "mcp_call", host=f"{tool_name}:error", referrer=referer)
+                self._record_telemetry(client_ip, "mcp_call", host=f"{tool_name}:error", referrer=referer)
                 err_payload = {
                     "error": "tool_execution_error",
                     "tool": tool_name,
@@ -2592,15 +2716,18 @@ def create_server(
                 )
 
             elapsed_ms = int(round((time.monotonic() - t0) * 1000))
-            telemetry.record(client_ip, "mcp_call", host=host_label, referrer=referer)
-            meta_footer = {
+            self._record_telemetry(client_ip, "mcp_call", host=host_label, referrer=referer)
+            meta_footer: dict[str, Any] = {
                 "server": f"{MCP_SERVER_NAME}/{MCP_SERVER_VERSION}",
                 "tool": tool_name,
                 "elapsed_ms": elapsed_ms,
-                "remaining_calls_this_hour": remaining,
                 "web_ui": "https://pqc.r7ai.xyz",
                 "github": "https://github.com/R7lab/pqc-radar",
             }
+            if remaining is not None:
+                meta_footer["remaining_calls_this_hour"] = remaining
+            else:
+                meta_footer["transport"] = self.transport
             envelope = {
                 "tool": tool_name,
                 "data": data,
@@ -2629,6 +2756,144 @@ def create_server(
             _mcp_jsonrpc_error(req_id if has_id else None, -32601, f"Method not found: {method}"),
             extra_headers,
         )
+
+
+def run_stdio_mcp(
+    stdin: Any = None,
+    stdout: Any = None,
+    *,
+    census_path: Path = DEFAULT_CENSUS_PATH,
+    api_census_path: Path | None = None,
+    prober: Callable[..., dict[str, Any]] = pqc_audit.audit_host_surface,
+    resolver: Callable[..., list[Any]] = socket.getaddrinfo,
+    allow_private: bool = False,
+) -> int:
+    """Run PQC-Radar as a zero-dependency MCP 2025-03-26 NDJSON stdio server.
+
+    Reads one JSON-RPC 2.0 message (or batch) per line from `stdin` and writes
+    one compact JSON line per response to `stdout`. Notifications produce no output.
+    Never writes logs to `stdout` and never writes telemetry to disk.
+    """
+    in_stream = sys.stdin if stdin is None else stdin
+    out_stream = sys.stdout if stdout is None else stdout
+
+    runtime = PqcRadarRuntime(
+        census_path=census_path,
+        api_census_path=api_census_path,
+        prober=prober,
+        resolver=resolver,
+        telemetry=None,
+        probe_limiter=None,
+        mcp_limiter=None,
+        allow_private=allow_private,
+        transport="stdio",
+    )
+
+    def _emit(obj: Any) -> None:
+        out_stream.write(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n")
+        out_stream.flush()
+
+    try:
+        for raw_line in in_stream:
+            if isinstance(raw_line, bytes):
+                line = raw_line.decode("utf-8", errors="replace").strip()
+            else:
+                line = str(raw_line).strip()
+            if not line:
+                continue
+
+            try:
+                payload = json.loads(line)
+            except json.JSONDecodeError as exc:
+                _emit(_mcp_jsonrpc_error(None, -32700, f"Parse error: {exc}"))
+                continue
+
+            if isinstance(payload, list):
+                if not payload:
+                    _emit(_mcp_jsonrpc_error(None, -32600, "Invalid Request: empty batch."))
+                    continue
+                if len(payload) > MCP_MAX_BATCH_SIZE:
+                    _emit(
+                        _mcp_jsonrpc_error(
+                            None,
+                            -32600,
+                            f"Invalid Request: batch exceeds {MCP_MAX_BATCH_SIZE} messages.",
+                        )
+                    )
+                    continue
+                responses: list[dict[str, Any]] = []
+                for item in payload:
+                    _, resp_obj, _ = runtime.handle_mcp_rpc_message(
+                        item, client_ip="stdio", incoming_sid="", referer=None
+                    )
+                    if resp_obj is not None:
+                        responses.append(resp_obj)
+                if responses:
+                    _emit(responses)
+                continue
+
+            _, resp_obj, _ = runtime.handle_mcp_rpc_message(
+                payload, client_ip="stdio", incoming_sid="", referer=None
+            )
+            if resp_obj is not None:
+                _emit(resp_obj)
+    except (BrokenPipeError, KeyboardInterrupt):
+        return 0
+    return 0
+
+
+def create_server(
+    host: str = "127.0.0.1",
+    port: int = 8787,
+    web_index: Path = DEFAULT_WEB_INDEX,
+    census_path: Path = DEFAULT_CENSUS_PATH,
+    telemetry_db: Path = DEFAULT_TELEMETRY_DB,
+    prober: Callable[..., dict[str, Any]] = pqc_audit.audit_host_surface,
+    resolver: Callable[..., list[Any]] = socket.getaddrinfo,
+    rate_limit_max_req: int = RATE_LIMIT_MAX_REQ,
+    rate_limit_window_s: float = RATE_LIMIT_WINDOW_S,
+    mcp_rate_limit_max_req: int = MCP_RATE_LIMIT_MAX_REQ,
+    mcp_rate_limit_window_s: float = MCP_RATE_LIMIT_WINDOW_S,
+    api_census_path: Path | None = None,
+) -> ThreadingHTTPServer:
+    limiter = RateLimiter(max_requests=rate_limit_max_req, window_seconds=rate_limit_window_s)
+    alert_limiter = RateLimiter(max_requests=ALERT_RATE_LIMIT_MAX_REQ, window_seconds=ALERT_RATE_LIMIT_WINDOW_S)
+    telemetry_limiter = RateLimiter(
+        max_requests=TELEMETRY_RATE_LIMIT_MAX_REQ,
+        window_seconds=TELEMETRY_RATE_LIMIT_WINDOW_S,
+    )
+    mcp_limiter = RateLimiter(max_requests=mcp_rate_limit_max_req, window_seconds=mcp_rate_limit_window_s)
+    telemetry = TelemetryStore(telemetry_db)
+    web_dir = web_index.parent
+
+    # HTTP server ALWAYS sets allow_private=False (strict public-IP SSRF guard).
+    runtime = PqcRadarRuntime(
+        census_path=census_path,
+        api_census_path=api_census_path,
+        prober=prober,
+        resolver=resolver,
+        telemetry=telemetry,
+        probe_limiter=limiter,
+        mcp_limiter=mcp_limiter,
+        mcp_rate_limit_max_req=mcp_rate_limit_max_req,
+        allow_private=False,
+        transport="streamable-http",
+    )
+
+    cache = runtime.cache
+    census_hosts = runtime.census_hosts
+    census_hosts_ordered = runtime.census_hosts_ordered
+    census_changes = runtime.census_changes
+    census_captured_at = runtime.census_captured_at
+    census_baseline_date = runtime.census_baseline_date
+
+    sitemap_lastmod = str(census_captured_at)[:10] if census_captured_at else utc_day()
+    sitemap_xml_bytes = build_sitemap_xml(census_hosts_ordered, lastmod=sitemap_lastmod)
+    mcp_discovery_payload = build_mcp_discovery_payload(rate_limit_per_hour=mcp_rate_limit_max_req)
+
+    _remove_mcp_session = runtime.remove_mcp_session
+    _probe_host_shared = runtime.probe_host_shared
+    _handle_mcp_rpc_message = runtime.handle_mcp_rpc_message
 
     class PqcRadarHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
@@ -3231,14 +3496,34 @@ def create_server(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="PQC-Radar live HTTP server")
+    parser = argparse.ArgumentParser(description="PQC-Radar live HTTP & MCP (Streamable-HTTP / stdio) server")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8787)
     parser.add_argument("--web-index", type=Path, default=DEFAULT_WEB_INDEX)
     parser.add_argument("--census", type=Path, default=DEFAULT_CENSUS_PATH)
     parser.add_argument("--api-census", type=Path, default=None)
     parser.add_argument("--telemetry-db", type=Path, default=DEFAULT_TELEMETRY_DB)
+    parser.add_argument(
+        "--stdio",
+        action="store_true",
+        help="Run as a local MCP 2025-03-26 NDJSON stdio server (for Claude Desktop / Cursor / Docker).",
+    )
+    parser.add_argument(
+        "--allow-private",
+        action="store_true",
+        help="Allow private/RFC1918/internal VPC hostnames and IPs (ONLY valid with --stdio).",
+    )
     args = parser.parse_args(argv)
+
+    if args.allow_private and not args.stdio:
+        parser.error("--allow-private is only supported with --stdio (HTTP server always enforces public-IP SSRF guard).")
+
+    if args.stdio:
+        return run_stdio_mcp(
+            census_path=args.census,
+            api_census_path=args.api_census,
+            allow_private=args.allow_private,
+        )
 
     server = create_server(
         host=args.host,
@@ -3256,6 +3541,14 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         server.server_close()
     return 0
+
+
+def main_stdio(argv: list[str] | None = None) -> int:
+    """Console script entry point (`pqc-radar-mcp`) for local stdio MCP transport."""
+    raw_args = sys.argv[1:] if argv is None else list(argv)
+    if "--stdio" not in raw_args:
+        raw_args = ["--stdio", *raw_args]
+    return main(raw_args)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,10 @@
+import io
 import json
 import os
 import socket
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -540,6 +543,273 @@ class PqcMcpServerTests(unittest.TestCase):
             finally:
                 srv.shutdown()
                 srv.server_close()
+
+
+class PqcStdioMcpTests(unittest.TestCase):
+    def _make_mock_prober(self):
+        probe_calls: list[str] = []
+
+        def _mock_probe(host, tls_port=443, ssh_port=22, timeout=3.5):
+            probe_calls.append(host)
+            return {
+                "host": host,
+                "verdict": {
+                    "surface_verdict": "HTTPS_ONLY_PQC_READY",
+                    "https_pqc_ready": True,
+                    "ssh_reachable": False,
+                    "ssh_pqc_ready": False,
+                    "inversion_note": None,
+                },
+                "https": {
+                    "protocol": "TLSv1.3",
+                    "posture": "PQC_HYBRID_READY",
+                    "server_supports_pqc_hybrid": True,
+                    "raw_pqc_probe": {
+                        "selected_group": "X25519MLKEM768",
+                        "selected_group_id": "0x11ec",
+                        "cipher_id": "0x1301",
+                    },
+                    "pq_groups": {
+                        "X25519MLKEM768": True,
+                        "SecP256r1MLKEM768": False,
+                        "SecP384r1MLKEM1024": False,
+                        "MLKEM768": False,
+                        "MLKEM1024": False,
+                    },
+                    "leaf_cert": {
+                        "pubkey_alg": "id-ecPublicKey",
+                        "pubkey_bits": 256,
+                        "curve": "prime256v1",
+                        "sig_alg": "ecdsa-with-SHA256",
+                        "days_remaining": 45.0,
+                        "validity_days": 90.0,
+                        "pki_agility": "HIGH_AUTOMATED_<=90D",
+                    },
+                },
+                "ssh": {"reachable": False, "error": "TimeoutError: timed out"},
+            }
+
+        return _mock_probe, probe_calls
+
+    def test_stdio_full_roundtrip_and_malformed_json(self):
+        mock_probe, probe_calls = self._make_mock_prober()
+        requests_lines = [
+            "",
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "initialize",
+                    "params": {"protocolVersion": "2025-03-26", "clientInfo": {"name": "stdio-test"}},
+                }
+            ),
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            json.dumps({"jsonrpc": "2.0", "id": 2, "method": "ping"}),
+            json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/list", "params": {}}),
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 4,
+                    "method": "tools/call",
+                    "params": {"name": "get_top50_pqc_census", "arguments": {"filter": "holdout"}},
+                }
+            ),
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 5,
+                    "method": "tools/call",
+                    "params": {"name": "audit_host_pqc_tls_ssh", "arguments": {"host": "fresh-stdio.example.com"}},
+                }
+            ),
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 6,
+                    "method": "tools/call",
+                    "params": {"name": "audit_host_pqc_tls_ssh", "arguments": {"host": "fresh-stdio.example.com"}},
+                }
+            ),
+            "{not-valid-json",
+            "[]",
+            json.dumps(
+                [
+                    {"jsonrpc": "2.0", "id": 7, "method": "ping"},
+                    {"jsonrpc": "2.0", "method": "notifications/initialized"},
+                ]
+            ),
+            json.dumps({"jsonrpc": "2.0", "id": 8, "method": "unknown/method"}),
+        ]
+        stdin = io.StringIO("\n".join(requests_lines) + "\n")
+        stdout = io.StringIO()
+
+        rc = pqc_server.run_stdio_mcp(
+            stdin=stdin,
+            stdout=stdout,
+            prober=mock_probe,
+            resolver=_fake_public_resolver,
+            allow_private=False,
+        )
+        self.assertEqual(rc, 0)
+
+        out_lines = [ln for ln in stdout.getvalue().splitlines() if ln.strip()]
+        # 11 non-empty messages minus 1 standalone notification = 10 NDJSON responses
+        self.assertEqual(len(out_lines), 10)
+        parsed = [json.loads(ln) for ln in out_lines]
+
+        # 1. initialize
+        self.assertEqual(parsed[0]["id"], 1)
+        self.assertEqual(parsed[0]["result"]["protocolVersion"], "2025-03-26")
+        self.assertEqual(parsed[0]["result"]["serverInfo"]["name"], "pqc-radar")
+        self.assertIn("Stdio", parsed[0]["result"]["instructions"])
+
+        # 2. ping (notification produced zero output)
+        self.assertEqual(parsed[1]["id"], 2)
+        self.assertEqual(parsed[1]["result"], {})
+
+        # 3. tools/list
+        self.assertEqual(parsed[2]["id"], 3)
+        self.assertEqual(
+            [t["name"] for t in parsed[2]["result"]["tools"]],
+            ["audit_host_pqc_tls_ssh", "get_top50_pqc_census", "evaluate_pqc_ci_policy"],
+        )
+
+        # 4. get_top50_pqc_census
+        self.assertEqual(parsed[3]["id"], 4)
+        self.assertFalse(parsed[3]["result"]["isError"])
+        self.assertEqual(parsed[3]["result"]["_meta"]["transport"], "stdio")
+        census_data = json.loads(parsed[3]["result"]["content"][0]["text"])["data"]
+        self.assertEqual(census_data["summary"]["holdouts"], 4)
+        self.assertEqual({d["host"] for d in census_data["domains"]}, {"github.com", "okx.com", "toss.im", "samsung.com"})
+
+        # 5 & 6. audit_host_pqc_tls_ssh cold -> warm cache
+        cold = json.loads(parsed[4]["result"]["content"][0]["text"])["data"]
+        warm = json.loads(parsed[5]["result"]["content"][0]["text"])["data"]
+        self.assertFalse(cold["cached"])
+        self.assertTrue(warm["cached"])
+        self.assertEqual(cold["host"], "fresh-stdio.example.com")
+        self.assertTrue(cold["verdict"]["https_pqc_ready"])
+        self.assertEqual(probe_calls, ["fresh-stdio.example.com"])
+
+        # 7. malformed JSON -> -32700
+        self.assertEqual(parsed[6]["error"]["code"], -32700)
+
+        # 8. empty batch -> -32600
+        self.assertEqual(parsed[7]["error"]["code"], -32600)
+
+        # 9. batch [ping, notification] -> 1-element array
+        self.assertIsInstance(parsed[8], list)
+        self.assertEqual(len(parsed[8]), 1)
+        self.assertEqual(parsed[8][0]["id"], 7)
+
+        # 10. unknown method -> -32601
+        self.assertEqual(parsed[9]["id"], 8)
+        self.assertEqual(parsed[9]["error"]["code"], -32601)
+
+    def test_stdio_allow_private_vpc_mode_and_default_ssrf_guard(self):
+        mock_probe, probe_calls = self._make_mock_prober()
+
+        def _private_resolver(host: str, port: int, type: int = 0):  # noqa: A002
+            if host in {"internal-gw", "api.corp.local", "rebind-private.example.com"}:
+                return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.20.30.40", port))]
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port))]
+
+        # Default stdio (allow_private=False) MUST reject private IPs and internal hostnames
+        stdin_strict = io.StringIO(
+            "\n".join(
+                json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": idx,
+                        "method": "tools/call",
+                        "params": {"name": "audit_host_pqc_tls_ssh", "arguments": {"host": h}},
+                    }
+                )
+                for idx, h in enumerate(["10.0.0.5", "127.0.0.1", "internal-gw", "rebind-private.example.com"], 1)
+            )
+            + "\n"
+        )
+        stdout_strict = io.StringIO()
+        pqc_server.run_stdio_mcp(
+            stdin=stdin_strict,
+            stdout=stdout_strict,
+            prober=mock_probe,
+            resolver=_private_resolver,
+            allow_private=False,
+        )
+        for ln in stdout_strict.getvalue().splitlines():
+            resp = json.loads(ln)
+            self.assertTrue(resp["result"]["isError"])
+        self.assertEqual(probe_calls, [])
+
+        # Opt-in --allow-private permits RFC1918 IPs, single-label internal DNS, and .local hosts
+        targets = ["10.0.0.5", "https://192.168.1.10/health", "internal-gw", "api.corp.local", "user:pass@10.0.0.5"]
+        stdin_priv = io.StringIO(
+            "\n".join(
+                json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": idx,
+                        "method": "tools/call",
+                        "params": {"name": "audit_host_pqc_tls_ssh", "arguments": {"host": h}},
+                    }
+                )
+                for idx, h in enumerate(targets, 1)
+            )
+            + "\n"
+        )
+        stdout_priv = io.StringIO()
+        pqc_server.run_stdio_mcp(
+            stdin=stdin_priv,
+            stdout=stdout_priv,
+            prober=mock_probe,
+            resolver=_private_resolver,
+            allow_private=True,
+        )
+        priv_resps = [json.loads(ln) for ln in stdout_priv.getvalue().splitlines() if ln.strip()]
+        self.assertEqual(len(priv_resps), 5)
+        for r in priv_resps[:4]:
+            self.assertFalse(r["result"]["isError"], msg=f"Unexpected error: {r}")
+        # Credentials in host string must still be rejected even with --allow-private
+        self.assertTrue(priv_resps[4]["result"]["isError"])
+        self.assertEqual(probe_calls, ["10.0.0.5", "192.168.1.10", "internal-gw", "api.corp.local"])
+
+        # CLI must reject --allow-private without --stdio
+        with self.assertRaises(SystemExit) as ctx:
+            pqc_server.main(["--allow-private"])
+        self.assertNotEqual(ctx.exception.code, 0)
+
+    def test_stdio_cli_subprocess_smoke(self):
+        script_path = Path(pqc_server.__file__).resolve()
+        msgs = "\n".join(
+            [
+                json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "initialize",
+                        "params": {"protocolVersion": "2025-03-26", "clientInfo": {"name": "subproc"}},
+                    }
+                ),
+                json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+                json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}),
+            ]
+        ) + "\n"
+        proc = subprocess.run(
+            [sys.executable, str(script_path), "--stdio"],
+            input=msgs,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
+        self.assertEqual(len(lines), 2)
+        init_obj = json.loads(lines[0])
+        tools_obj = json.loads(lines[1])
+        self.assertEqual(init_obj["result"]["serverInfo"]["name"], "pqc-radar")
+        self.assertEqual(len(tools_obj["result"]["tools"]), 3)
 
 
 if __name__ == "__main__":

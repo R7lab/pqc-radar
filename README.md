@@ -1,4 +1,6 @@
 # PQC-Radar
+
+[![Glama MCP Server](https://glama.ai/mcp/servers/R7lab/pqc-radar/badges/score.svg)](https://glama.ai/mcp/servers/R7lab/pqc-radar)
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-r7lab-pqc-radar-b814c8eb/badge.svg)](https://www.tensorblock.co/mcp/servers/github-r7lab-pqc-radar-b814c8eb)
 
 
@@ -42,11 +44,13 @@ Keep your production domains from silently regressing back to classical TLS 1.3 
 
 Supports optional `require-cnsa2: "true"` (NSA CNSA 2.0 `0x11ed`), `check-ssh: "true"`, and static repo scanning (`scan-path` + `max-hndl`), and writes a Markdown summary table straight to `$GITHUB_STEP_SUMMARY`.
 
-## Connect via MCP (Claude Desktop / Cursor)
+## Connect via MCP (Claude Code / Claude Desktop / Cursor)
 
-PQC-Radar ships a native, zero-auth **Streamable-HTTP MCP (`2025-03-26`)** server at **`https://pqc.r7ai.xyz/api/mcp`** (Official MCP Registry: `io.github.R7lab/pqc-radar`).
+PQC-Radar ships a zero-dependency **MCP (`2025-03-26`)** server supporting both **Remote Streamable-HTTP** and **Local Stdio / Docker** transports (Official MCP Registry: `io.github.R7lab/pqc-radar`).
 
-Add it to Claude Desktop (`claude_desktop_config.json`) or Cursor (`~/.cursor/mcp.json`):
+### Option A — Remote Zero-Key MCP (`https://pqc.r7ai.xyz/api/mcp`)
+
+Connect instantly without installing anything (30 free tool calls/hour per IP, zero API key required):
 
 ```json
 {
@@ -59,10 +63,47 @@ Add it to Claude Desktop (`claude_desktop_config.json`) or Cursor (`~/.cursor/mc
 }
 ```
 
-Available MCP tools (30 free tool calls/hour per IP, zero API key required):
+### Option B — Local Stdio MCP (Private VPC / Internal Origins)
+
+Run locally with zero third-party dependencies (or via Docker) inside Claude Code, Claude Desktop, or Cursor. Pass `--allow-private` **only in local `--stdio` mode** to audit RFC 1918 IPs (`10.x.x.x`), internal corporate hostnames, or private VPC origins behind Cloudflare/firewalls (the public HTTP server always enforces strict public-IP SSRF guards):
+
+```bash
+# Direct Python (zero pip dependencies, Python >= 3.11)
+python3 pqc_server.py --stdio
+python3 pqc_server.py --stdio --allow-private
+
+# Or install CLI entry points (`pqc-radar` + `pqc-radar-mcp`)
+pip install .
+pqc-radar-mcp --allow-private
+
+# Or run via Docker
+docker build -t pqc-radar-mcp .
+docker run -i --rm pqc-radar-mcp
+```
+
+Add local stdio mode to Claude Desktop (`claude_desktop_config.json`), Claude Code, or Cursor (`~/.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "pqc-radar-local": {
+      "command": "python3",
+      "args": ["/path/to/pqc-radar/pqc_server.py", "--stdio", "--allow-private"]
+    }
+  }
+}
+```
+
+### Try Online on Glama
+
+View the PQC-Radar MCP server listing on [Glama (`R7lab/pqc-radar`)](https://glama.ai/mcp/servers/R7lab/pqc-radar) to:
+- Browse all 3 MCP tools, schemas, and the live quality score badge.
+- Test the server online before installing using [Glama MCP Inspector](https://glama.ai/mcp/inspector).
+
+Available MCP tools:
 - **`audit_host_pqc_tls_ssh`**: Full RFC 8446 §4.2.8 5-group ML-KEM TLS 1.3 matrix (`0x11ec`, `0x11eb`, `0x11ed`, `0x0201`, `0x0202`), leaf cert key/expiry, SSH `:22` KEXINIT, protocol-inversion detection & `/site/<host>` report URL.
 - **`get_top50_pqc_census`**: Query the live Top-50 census filtered by `all`, `ready`, `holdout`, `cnsa2`, `pure_mlkem`, or `inversion` plus optional `category`.
-- **`evaluate_pqc_ci_policy`**: Concurrently audit 1–10 public hostnames against ML-KEM, CNSA 2.0, protocol-inversion, and certificate-expiry policies, returning a pass/fail gate verdict and copy-paste `R7lab/pqc-radar@v1` GitHub Action YAML.
+- **`evaluate_pqc_ci_policy`**: Concurrently audit 1–10 hostnames against ML-KEM, CNSA 2.0, protocol-inversion, and certificate-expiry policies, returning a pass/fail gate verdict and copy-paste `R7lab/pqc-radar@v1` GitHub Action YAML.
 
 ## 5-Group Post-Quantum TLS 1.3 Matrix (Top 50, `2026-12-24`)
 
