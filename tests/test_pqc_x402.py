@@ -145,13 +145,33 @@ class PqcX402BatchTests(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_well_known_catalog_and_unpaid_402_challenge(self) -> None:
-        for path in ("/.well-known/x402", "/api/v1/x402"):
-            st, _, raw = _http_req(f"{self.base}{path}")
+        base_raw = None
+        for path in ("/.well-known/x402", "/.well-known/x402.json", "/api/v1/x402"):
+            st, hdrs, raw = _http_req(f"{self.base}{path}")
             self.assertEqual(st, 200, path)
+            self.assertEqual(hdrs.get("access-control-allow-origin"), "*", path)
+            self.assertIn("application/json", hdrs.get("content-type", ""), path)
+            if base_raw is None:
+                base_raw = raw
+            else:
+                self.assertEqual(raw, base_raw, f"{path} must match /.well-known/x402 identically")
             cat = json.loads(raw.decode("utf-8"))
             self.assertEqual(cat["payTo"], TEST_WALLET)
             self.assertEqual(cat["resources"], ["https://pqc.r7ai.xyz/api/v1/audit-batch"])
             self.assertEqual(cat["endpoints"][0]["maxAmountRequired"], "10000")
+
+        # OpenAPI 3.1.0 discovery spec with x-payment-info & 402 response
+        st_oa, hdrs_oa, raw_oa = _http_req(f"{self.base}/openapi.json")
+        self.assertEqual(st_oa, 200)
+        self.assertEqual(hdrs_oa.get("access-control-allow-origin"), "*")
+        self.assertIn("application/json", hdrs_oa.get("content-type", ""))
+        oa = json.loads(raw_oa.decode("utf-8"))
+        self.assertEqual(oa["openapi"], "3.1.0")
+        op = oa["paths"]["/api/v1/audit-batch"]["post"]
+        self.assertIn("402", op["responses"])
+        self.assertEqual(op["x-payment-info"]["authMode"], "payment-required")
+        self.assertEqual(op["x-payment-info"]["price"], {"mode": "fixed", "currency": "USD", "amount": "0.01"})
+        self.assertIn("x402", op["x-payment-info"]["protocols"][0])
 
         # GET /api/v1/audit-batch -> 402 Bazaar discovery
         st_get, _, raw_get = _http_req(f"{self.base}/api/v1/audit-batch")

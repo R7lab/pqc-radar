@@ -14,7 +14,9 @@ Serves:
   - POST /api/telemetry      -> Anonymous UI conversion event counter (e.g. ci_copy)
   - GET|POST|DELETE /api/mcp -> Streamable-HTTP MCP 2025-03-26 endpoint (3 PQC security tools)
   - GET|POST /api/v1/audit-batch -> Zero-rate-limit x402 paid batch PQC auditor (1-25 hosts, $0.01 USDC)
-  - GET /.well-known/x402    -> Machine-readable x402 Bazaar discovery catalog
+  - GET /.well-known/x402        -> Machine-readable x402 Bazaar discovery catalog
+  - GET /.well-known/x402.json   -> Alias of /.well-known/x402 (exact same JSON catalog)
+  - GET /openapi.json            -> OpenAPI 3.1.0 spec with x-payment-info & 402 schema for x402scan
 """
 
 from __future__ import annotations
@@ -992,6 +994,207 @@ def build_pqc_x402_well_known_catalog(wallet_address: str) -> dict[str, Any]:
         "companion_catalog": "https://r7ai.xyz/.well-known/x402",
         "documentation": "https://github.com/R7lab/pqc-radar",
         "bulk_alternative": APIFY_STORE_URL,
+    }
+
+
+def build_pqc_openapi_spec(wallet_address: str) -> dict[str, Any]:
+    """Build OpenAPI 3.1.0 `/openapi.json` with x-payment-info & 402 schema for x402scan discovery."""
+    body_schema = build_pqc_x402_batch_schema()
+    example_body = {
+        "hosts": ["cloudflare.com", "github.com", "binance.com", "openai.com", "microsoft.com"],
+        "require_https_pqc": True,
+        "require_cnsa2": False,
+        "fail_on_inversion": True,
+        "min_cert_days": 14,
+    }
+    amount_str = str(X402_PRICE_USD).lstrip("$") or "0.01"
+    wallet_or_none = wallet_address or None
+
+    return {
+        "openapi": "3.1.0",
+        "info": {
+            "title": "PQC-Radar Post-Quantum TLS 1.3 & SSH Audit API",
+            "version": MCP_SERVER_VERSION,
+            "description": (
+                "Zero-dependency RFC 8446 §4.2.8 empty-key_share 5-group NIST ML-KEM TLS 1.3, "
+                "NSA CNSA 2.0 (0x11ed), leaf X.509 certificate expiry, and SSH :22 KEXINIT wire auditor. "
+                "Pay-per-batch x402 USDC endpoint (up to 25 hosts per call, zero account / zero API key)."
+            ),
+            "contact": {"name": "R7Lab", "url": "https://github.com/R7lab/pqc-radar"},
+            "license": {"name": "MIT", "url": "https://github.com/R7lab/pqc-radar/blob/main/LICENSE"},
+        },
+        "servers": [
+            {
+                "url": "https://pqc.r7ai.xyz",
+                "description": "PQC-Radar Production Server",
+            }
+        ],
+        "paths": {
+            "/api/v1/audit-batch": {
+                "post": {
+                    "operationId": "x402_pqc_audit_batch",
+                    "summary": "PQC-Radar Bulk Batch TLS 1.3 ML-KEM & SSH Wire Auditor (1-25 domains)",
+                    "description": (
+                        f"Zero-rate-limit concurrent RFC 8446 §4.2.8 5-group ML-KEM TLS 1.3, leaf X.509 cert expiry, "
+                        f"and SSH :22 KEXINIT audit across up to {X402_BATCH_MAX_HOSTS} public domains per call, "
+                        "returning per-host wire telemetry, pass/fail CI verdict, and copy-paste GitHub Action YAML."
+                    ),
+                    "tags": ["x402", "pqc"],
+                    "parameters": [
+                        {
+                            "name": "X-PAYMENT",
+                            "in": "header",
+                            "required": False,
+                            "description": (
+                                "Base64-encoded x402 v1 exact USDC payment payload (Base or Polygon via PayAI). "
+                                "Omit to receive the authoritative HTTP 402 payment challenge."
+                            ),
+                            "schema": {"type": "string"},
+                        },
+                        {
+                            "name": "PAYMENT-SIGNATURE",
+                            "in": "header",
+                            "required": False,
+                            "description": "Alias for X-PAYMENT header.",
+                            "schema": {"type": "string"},
+                        },
+                    ],
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": body_schema,
+                                "example": example_body,
+                            }
+                        },
+                    },
+                    "responses": {
+                        "200": {
+                            "description": "Batch audit completed with on-chain x402 settlement receipt.",
+                            "headers": {
+                                "X-PAYMENT-RESPONSE": {
+                                    "description": "Base64-encoded x402 settlement receipt JSON.",
+                                    "schema": {"type": "string"},
+                                }
+                            },
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "ok": {"type": "boolean"},
+                                            "endpoint": {"type": "string"},
+                                            "data": {"type": "object"},
+                                            "_meta": {"type": "object"},
+                                        },
+                                        "required": ["ok", "endpoint", "data"],
+                                    },
+                                    "example": {
+                                        "ok": True,
+                                        "endpoint": "/api/v1/audit-batch",
+                                        "data": {
+                                            "passed": False,
+                                            "summary": {
+                                                "total_hosts": 5,
+                                                "passed_hosts": 4,
+                                                "failed_hosts": 1,
+                                            },
+                                            "hosts": [],
+                                            "failures": [],
+                                        },
+                                    },
+                                }
+                            },
+                        },
+                        "400": {
+                            "description": "Invalid JSON body or SSRF-rejected hostnames (payment is never verified or charged).",
+                            "content": {
+                                "application/json": {
+                                    "schema": {
+                                        "type": "object",
+                                        "properties": {
+                                            "error": {"type": "string"},
+                                            "message": {"type": "string"},
+                                        },
+                                    }
+                                }
+                            },
+                        },
+                        "402": {
+                            "description": (
+                                f"Payment Required — x402 v1 exact {X402_PRICE_USD} USDC challenge "
+                                "on Base or Polygon via PayAI Facilitator."
+                            ),
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "#/components/schemas/X402PaymentRequired"}
+                                }
+                            },
+                        },
+                    },
+                    "x-payment-info": {
+                        "authMode": "payment-required",
+                        "protocols": [
+                            {
+                                "x402": {
+                                    "version": 1,
+                                    "scheme": "exact",
+                                    "networks": ["base", "polygon"],
+                                    "payTo": wallet_or_none,
+                                    "facilitator": PAYAI_FACILITATOR_URL,
+                                    "maxAmountRequired": X402_PRICE_ATOMIC,
+                                    "assets": {
+                                        "base": USDC_BASE_ADDRESS,
+                                        "polygon": USDC_POLYGON_ADDRESS,
+                                    },
+                                }
+                            }
+                        ],
+                        "price": {
+                            "mode": "fixed",
+                            "currency": "USD",
+                            "amount": amount_str,
+                        },
+                    },
+                }
+            }
+        },
+        "components": {
+            "schemas": {
+                "X402PaymentRequirement": {
+                    "type": "object",
+                    "properties": {
+                        "scheme": {"type": "string", "const": "exact"},
+                        "network": {"type": "string", "enum": ["base", "polygon"]},
+                        "maxAmountRequired": {"type": "string", "example": X402_PRICE_ATOMIC},
+                        "asset": {"type": "string"},
+                        "payTo": {"type": ["string", "null"]},
+                        "resource": {"type": "string", "format": "uri"},
+                        "description": {"type": "string"},
+                        "mimeType": {"type": "string", "example": "application/json"},
+                        "maxTimeoutSeconds": {"type": "integer", "example": 60},
+                        "facilitatorUrl": {"type": "string", "format": "uri"},
+                        "outputSchema": {"type": "object"},
+                    },
+                    "required": ["scheme", "network", "maxAmountRequired", "asset", "payTo", "resource"],
+                },
+                "X402PaymentRequired": {
+                    "type": "object",
+                    "properties": {
+                        "x402Version": {"type": "integer", "const": 1},
+                        "error": {"type": "string"},
+                        "invalidReason": {"type": "string"},
+                        "facilitator": {"type": "string", "format": "uri"},
+                        "accepts": {
+                            "type": "array",
+                            "items": {"$ref": "#/components/schemas/X402PaymentRequirement"},
+                        },
+                        "extensions": {"type": "object"},
+                    },
+                    "required": ["x402Version", "error", "accepts"],
+                },
+            }
+        },
     }
 
 
@@ -3852,7 +4055,15 @@ def create_server(
                     extra_headers={"Access-Control-Max-Age": "86400"},
                 )
                 return
-            if path in ("/api/v1/audit-batch", "/api/v1/audit-batch/", "/api/v1/x402", "/.well-known/x402"):
+            if path in (
+                "/api/v1/audit-batch",
+                "/api/v1/audit-batch/",
+                "/api/v1/x402",
+                "/.well-known/x402",
+                "/.well-known/x402/",
+                "/.well-known/x402.json",
+                "/openapi.json",
+            ):
                 self._send_bytes(
                     HTTPStatus.NO_CONTENT,
                     b"",
@@ -4285,9 +4496,21 @@ def create_server(
                 )
                 return
 
-            if path in ("/.well-known/x402", "/api/v1/x402"):
+            if path in ("/.well-known/x402", "/.well-known/x402/", "/.well-known/x402.json", "/api/v1/x402"):
                 cat = build_pqc_x402_well_known_catalog(_get_x402_wallet())
                 body_bytes = (json.dumps(cat, ensure_ascii=False) + "\n").encode("utf-8")
+                self._send_bytes(
+                    HTTPStatus.OK,
+                    body_bytes,
+                    "application/json; charset=utf-8",
+                    cors=False,
+                    extra_headers=_x402_cors_headers({"Cache-Control": "public, max-age=120"}),
+                )
+                return
+
+            if path == "/openapi.json":
+                spec = build_pqc_openapi_spec(_get_x402_wallet())
+                body_bytes = (json.dumps(spec, ensure_ascii=False) + "\n").encode("utf-8")
                 self._send_bytes(
                     HTTPStatus.OK,
                     body_bytes,

@@ -104,6 +104,22 @@ Available MCP tools:
 - **`get_top50_pqc_census`**: Query the live Top-50 census filtered by `all`, `ready`, `holdout`, `cnsa2`, `pure_mlkem`, or `inversion` plus optional `category`.
 - **`evaluate_pqc_ci_policy`**: Concurrently audit 1–10 hostnames against ML-KEM, CNSA 2.0, protocol-inversion, and certificate-expiry policies, returning a pass/fail gate verdict and copy-paste `R7lab/pqc-radar@v1` GitHub Action YAML.
 
+## Bulk Audits & Paid APIs (256MB Apify Actor + PayAI x402 USDC)
+
+Interactive web probes and the hosted Remote MCP endpoint are free (rate-limited per IP). For large domain inventories, scheduled enterprise sweeps, or autonomous pay-per-call pipelines with zero browser overhead:
+
+- **Apify Store PPE Actor (LIVE)**: [`r7lab/pqc-tls-ssh-auditor`](https://apify.com/r7lab/pqc-tls-ssh-auditor) — **`$1.00 / 1,000 domains`** (`$0.001` per `domain-audit`), 256 MB pure-Python (~60 MB peak RAM, zero Chromium), auditing up to 5,000 domains per run across all 5 NIST ML-KEM TLS 1.3 groups (`0x11ec`–`0x0202`, including CNSA 2.0 `0x11ed`), leaf X.509 certificate key/expiry, SSH `:22` `KEXINIT`, and HTTPS/SSH protocol inversion.
+- **PayAI x402 Batch API (LIVE)**: `POST https://pqc.r7ai.xyz/api/v1/audit-batch` — **`$0.01` USDC on Base or Polygon** per concurrent batch of up to **25 public hosts**, zero account / zero API key (spec-compliant HTTP `402` challenge with `X-PAYMENT` / `PAYMENT-SIGNATURE` via PayAI Facilitator; on-chain settlement runs only after probes succeed).
+  - Discovery catalog: [`https://pqc.r7ai.xyz/.well-known/x402`](https://pqc.r7ai.xyz/.well-known/x402) ([`.well-known/x402.json`](https://pqc.r7ai.xyz/.well-known/x402.json))
+  - OpenAPI 3.1.0 spec (`x-payment-info`): [`https://pqc.r7ai.xyz/openapi.json`](https://pqc.r7ai.xyz/openapi.json)
+
+```bash
+# Inspect x402 payment spec & Bazaar schema (returns HTTP 402 without X-PAYMENT)
+curl -i -X POST https://pqc.r7ai.xyz/api/v1/audit-batch \
+  -H "Content-Type: application/json" \
+  -d '{"hosts":["cloudflare.com","github.com","binance.com"],"min_cert_days":14}'
+```
+
 ## 5-Group Post-Quantum TLS 1.3 Matrix (Top 50, `2026-12-24`)
 
 | TLS 1.3 Group | Codepoint | Supported | Notable Findings |
