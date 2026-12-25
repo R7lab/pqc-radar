@@ -65,20 +65,19 @@ Connect instantly without installing anything (30 free tool calls/hour per IP, z
 
 ### Option B — Local Stdio MCP (Private VPC / Internal Origins)
 
-Run locally with zero third-party dependencies (or via Docker) inside Claude Code, Claude Desktop, or Cursor. Pass `--allow-private` **only in local `--stdio` mode** to audit RFC 1918 IPs (`10.x.x.x`), internal corporate hostnames, or private VPC origins behind Cloudflare/firewalls (the public HTTP server always enforces strict public-IP SSRF guards):
+Run locally via the official multi-arch GHCR container (`linux/amd64` + `linux/arm64`) or directly with zero third-party Python dependencies inside Claude Code, Claude Desktop, or Cursor. Pass `--allow-private` **only in local `--stdio` mode** to audit RFC 1918 IPs (`10.x.x.x`), internal corporate hostnames, or private VPC origins behind Cloudflare/firewalls (the public HTTP server always enforces strict public-IP SSRF guards):
 
 ```bash
-# Direct Python (zero pip dependencies, Python >= 3.11)
+# 1-line GHCR container for private VPC / internal origin audits (no clone needed)
+docker run -i --rm ghcr.io/r7lab/pqc-radar:latest --allow-private
+
+# Or direct Python (zero pip dependencies, Python >= 3.11)
 python3 pqc_server.py --stdio
 python3 pqc_server.py --stdio --allow-private
 
 # Or install CLI entry points (`pqc-radar` + `pqc-radar-mcp`)
 pip install .
 pqc-radar-mcp --allow-private
-
-# Or run via Docker
-docker build -t pqc-radar-mcp .
-docker run -i --rm pqc-radar-mcp
 ```
 
 Add local stdio mode to Claude Desktop (`claude_desktop_config.json`), Claude Code, or Cursor (`~/.cursor/mcp.json`):
@@ -86,9 +85,9 @@ Add local stdio mode to Claude Desktop (`claude_desktop_config.json`), Claude Co
 ```json
 {
   "mcpServers": {
-    "pqc-radar-local": {
-      "command": "python3",
-      "args": ["/path/to/pqc-radar/pqc_server.py", "--stdio", "--allow-private"]
+    "pqc-radar-vpc": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "ghcr.io/r7lab/pqc-radar:latest", "--allow-private"]
     }
   }
 }
