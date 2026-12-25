@@ -953,6 +953,10 @@ LLMS_TXT_BYTES = (
     "Verified SaaS revenue & acquisition multiples radar powered by TrustMRR signals.\n"
     "- [Korea Kimchi Premium & Perp Basis Radar](https://r7ai.xyz/kimchi): "
     "Real-time Upbit/Bithumb/Coinone vs Binance/Bybit/Hyperliquid/OKX KRW spreads & Hana Bank FX from Seoul.\n"
+    "- [Chrome Extension MV3 Security Auditor & App Store Radar](https://r7ai.xyz/ext): "
+    "Instant manifest.json permission risk audit across 30+ top Chrome extensions (311M+ installs) plus Apple App Store & Google Play search.\n"
+    "- [Y Combinator 6,425+ Startup Intelligence Terminal](https://r7ai.xyz/yc): "
+    "Sub-3ms search across all 6,425+ YC startups through W27, 15 cohort analytics pages, and live founder LinkedIn/X & salary-banded jobs.\n"
     "- [Live Remote MCP Server](https://r7ai.xyz/mcp): "
     "Streamable-HTTP MCP endpoint published in the Official MCP Registry (`io.github.R7lab/r7lab-mcp-actors`).\n"
     "- [Full Machine-Readable Documentation (/llms-full.txt)](https://pqc.r7ai.xyz/llms-full.txt): "
@@ -1010,8 +1014,10 @@ LLMS_FULL_TXT_BYTES = (
     "- **GEO/AEO & AI Search Readiness Auditor**: [https://r7ai.xyz/geo](https://r7ai.xyz/geo) (`GET https://r7ai.xyz/geo/api/audit?host=<domain>`, SVG badge `/geo/badge/<domain>.svg`). Scores `/llms.txt` (with soft-404 rejection), 10-bot `robots.txt` AI crawler policy, Schema.org JSON-LD, RAG text extractability, and ML-KEM TLS 1.3.\n"
     "- **PM Arb Radar**: [https://r7ai.xyz/arb](https://r7ai.xyz/arb) — Live cross-venue Kalshi × Polymarket × Manifold prediction market spread scanner.\n"
     "- **MRR Deals Radar**: [https://r7ai.xyz/mrr](https://r7ai.xyz/mrr) — Verified SaaS MRR & micro-acquisition deals radar powered by TrustMRR signals.\n"
-    "- **Korea Kimchi Premium & Perp Basis Radar**: [https://r7ai.xyz/kimchi](https://r7ai.xyz/kimchi) — Real-time Seoul 8-exchange KRW spread, funding rate, and Hana Bank USD/KRW FX scanner.\n"
-    "- **Live Remote MCP Endpoint**: [https://r7ai.xyz/mcp](https://r7ai.xyz/mcp) (Official MCP Registry `io.github.R7lab/r7lab-mcp-actors`) and Apify MCP (`https://mcp.apify.com/?actors=r7lab/geo-aeo-llms-auditor`).\n"
+    "- **Korea Kimchi Premium & Perp Basis Radar**: [https://r7ai.xyz/kimchi](https://r7ai.xyz/kimchi) — Real-time Seoul 8-exchange KRW spread, funding rate, and Hana Bank USD/KRW FX scanner (50 EN+KR `/kimchi/coin/<SYM>` pages).\n"
+    "- **Chrome Extension MV3 Security Auditor & App Store Radar**: [https://r7ai.xyz/ext](https://r7ai.xyz/ext) — Live `manifest.json` permission risk auditor across 30 top Chrome extensions (`311M+` installs, `/ext/chrome/<id>` pages) + Apple App Store & Google Play search.\n"
+    "- **Y Combinator 6,425+ Startup Intelligence Radar**: [https://r7ai.xyz/yc](https://r7ai.xyz/yc) — Sub-3ms filterable directory of all `6,425+` YC startups through W27, 15 cohort analytics pages (`/yc/batch/<CODE>`), and live founder LinkedIn/X & salary-banded open jobs.\n"
+    "- **Live Remote MCP & Direct x402 REST Endpoint**: [https://r7ai.xyz/mcp](https://r7ai.xyz/mcp) (Official MCP Registry `io.github.R7lab/r7lab-mcp-actors`, 8 tools + 8 `$0.01` Base/Polygon USDC x402 REST APIs at `/.well-known/x402`) and [https://pqc.r7ai.xyz/api/mcp](https://pqc.r7ai.xyz/api/mcp) (`io.github.R7lab/pqc-radar`).\n"
     "- **Source & Apify Store**: [https://github.com/R7lab/pqc-radar](https://github.com/R7lab/pqc-radar) · [https://github.com/R7lab/r7lab-mcp-actors](https://github.com/R7lab/r7lab-mcp-actors) · [https://apify.com/r7lab](https://apify.com/r7lab)\n"
 ).encode("utf-8")
 
@@ -1027,6 +1033,8 @@ def build_sitemap_xml(host_names: list[str], lastmod: str | None = None) -> byte
         f"  <url><loc>https://r7ai.xyz/arb</loc>{lm_tag}<changefreq>hourly</changefreq><priority>0.8</priority></url>",
         f"  <url><loc>https://r7ai.xyz/mrr</loc>{lm_tag}<changefreq>daily</changefreq><priority>0.8</priority></url>",
         f"  <url><loc>https://r7ai.xyz/kimchi</loc>{lm_tag}<changefreq>hourly</changefreq><priority>0.8</priority></url>",
+        f"  <url><loc>https://r7ai.xyz/ext</loc>{lm_tag}<changefreq>daily</changefreq><priority>0.85</priority></url>",
+        f"  <url><loc>https://r7ai.xyz/yc</loc>{lm_tag}<changefreq>daily</changefreq><priority>0.85</priority></url>",
         f"  <url><loc>https://r7ai.xyz/mcp</loc>{lm_tag}<changefreq>weekly</changefreq><priority>0.8</priority></url>",
     ]
     seen: set[str] = set()
@@ -1822,6 +1830,8 @@ def render_site_report_html(
         <a href="https://r7ai.xyz/arb">PM Arb</a>
         <a href="https://r7ai.xyz/mrr">MRR Deals</a>
         <a href="https://r7ai.xyz/kimchi">Kimchi</a>
+        <a href="https://r7ai.xyz/ext">Ext Audit</a>
+        <a href="https://r7ai.xyz/yc">YC Intel</a>
         <a href="https://r7ai.xyz/mcp">Live MCP</a>
         <a href="https://github.com/R7lab/pqc-radar" class="nav-star" target="_blank" rel="noopener">&#9733; GitHub</a>
       </nav>
@@ -3225,6 +3235,11 @@ def create_server(
                     "User-agent: Applebot-Extended\nAllow: /\n\n"
                     "User-agent: Bytespider\nAllow: /\n\n"
                     "Sitemap: https://pqc.r7ai.xyz/sitemap.xml\n"
+                    "Sitemap: https://r7ai.xyz/geo/sitemap.xml\n"
+                    "Sitemap: https://r7ai.xyz/kimchi/sitemap.xml\n"
+                    "Sitemap: https://r7ai.xyz/mrr/sitemap.xml\n"
+                    "Sitemap: https://r7ai.xyz/ext/sitemap.xml\n"
+                    "Sitemap: https://r7ai.xyz/yc/sitemap.xml\n"
                 ).encode("utf-8")
                 self._send_bytes(
                     HTTPStatus.OK,

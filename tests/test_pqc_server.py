@@ -754,7 +754,7 @@ class PqcServerTests(unittest.TestCase):
                 ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
                 locs = [el.text for el in root.findall("sm:url/sm:loc", ns)]
                 self.assertEqual(len(locs), len(set(locs)), "Sitemap URLs must be deduplicated")
-                self.assertEqual(len(locs), 94)
+                self.assertEqual(len(locs), 96)
                 for expected_url in (
                     "https://pqc.r7ai.xyz/site/api.github.com",
                     "https://pqc.r7ai.xyz/site/registry-1.docker.io",
@@ -809,7 +809,7 @@ class PqcServerTests(unittest.TestCase):
                 with urllib.request.urlopen(f"http://127.0.0.1:{p2}/sitemap.xml", timeout=5) as r:
                     self.assertEqual(r.status, 200)
                     sm2 = r.read().decode("utf-8")
-                self.assertEqual(sm2.count("<loc>"), 56)
+                self.assertEqual(sm2.count("<loc>"), 58)
             finally:
                 srv2.shutdown()
                 srv2.server_close()
