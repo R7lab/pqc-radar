@@ -532,6 +532,98 @@
     .site-dir-links a:hover {
       color: var(--green);
     }
+    .site-dir-h3 {
+      font-family: var(--mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--blue);
+      margin: 16px 0 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .mcp-strip {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    .mcp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .mcp-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .mcp-title-row h3 {
+      font-family: var(--mono);
+      font-size: 14px;
+      margin: 0;
+      color: var(--text);
+    }
+    .mcp-badges {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .mcp-badge {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: #c9d1d9;
+      padding: 4px 9px;
+      border-radius: 999px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .mcp-badge:hover {
+      border-color: var(--green);
+      color: #34d399;
+      text-decoration: none;
+    }
+    .mcp-desc {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: #b7c2cf;
+    }
+    .mcp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+    }
+    .mcp-card {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .mcp-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .mcp-card-head strong { color: var(--text); }
+    .mcp-code {
+      margin-top: 0;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #e6edf3;
+    }
   </style>
 </head>
 <body>
@@ -671,10 +763,45 @@
           </p>
         </div>
       </div>
+
+      <div class="mcp-strip" id="mcp">
+        <div class="mcp-head">
+          <div class="mcp-title-row">
+            <h3>Connect via MCP (Zero-Key Remote Server)</h3>
+            <span class="pill pill-green">STREAMABLE HTTP &middot; NO API KEY</span>
+          </div>
+          <div class="mcp-badges">
+            <a class="mcp-badge" href="https://registry.modelcontextprotocol.io/?search=io.github.R7lab%2Fpqc-radar" target="_blank" rel="noopener">Official MCP Registry: <code>io.github.R7lab/pqc-radar</code></a>
+            <a class="mcp-badge" href="https://glama.ai/mcp/connectors/io.github.R7lab/pqc-radar" target="_blank" rel="noopener">Glama Connector</a>
+            <a class="mcp-badge" href="https://pqc.r7ai.xyz/api/mcp" target="_blank" rel="noopener">JSON Spec</a>
+          </div>
+        </div>
+        <p class="mcp-desc">
+          Give Claude Code, Claude Desktop, or Cursor live 5-group ML-KEM TLS &amp; SSH auditing (<code>audit_host_pqc_tls_ssh</code>),
+          Top-50 census queries (<code>get_top50_pqc_census</code>), and CI policy evaluation (<code>evaluate_pqc_ci_policy</code>) at
+          <code>https://pqc.r7ai.xyz/api/mcp</code> — zero signup, 30 free tool calls/hour.
+        </p>
+        <div class="mcp-grid">
+          <div class="mcp-card">
+            <div class="mcp-card-head">
+              <span><strong>Claude Code CLI</strong> (1-line)</span>
+              <button type="button" class="btn btn-ghost" id="copyMcpCliBtn">Copy CLI</button>
+            </div>
+            <div class="code-box mcp-code" id="mcpCliSnippet">claude mcp add --transport http pqc-radar https://pqc.r7ai.xyz/api/mcp</div>
+          </div>
+          <div class="mcp-card">
+            <div class="mcp-card-head">
+              <span><strong>Claude Desktop / Cursor</strong> (JSON)</span>
+              <button type="button" class="btn btn-ghost" id="copyMcpJsonBtn">Copy JSON</button>
+            </div>
+            <div class="code-box mcp-code" id="mcpJsonSnippet">{"mcpServers":{"pqc-radar":{"url":"https://pqc.r7ai.xyz/api/mcp"}}}</div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="site-dir" id="reports" aria-label="Top 50 Post-Quantum TLS 1.3 Audit Report Directory">
-      <h2 class="section-h2">Top 50 Domain Post-Quantum TLS 1.3 &amp; SSH Audit Reports</h2>
+    <section class="site-dir" id="reports" aria-label="Post-Quantum TLS 1.3 Audit Report Directory">
+      <h2 class="section-h2">Top 50 Websites &amp; 40 Production APIs — Post-Quantum TLS 1.3 Audit Reports</h2>
       <div class="site-dir-links">
         <a href="/site/openai.com">openai.com</a>
         <a href="/site/anthropic.com">anthropic.com</a>
@@ -726,6 +853,47 @@
         <a href="/site/toss.im">toss.im</a>
         <a href="/site/samsung.com">samsung.com</a>
         <a href="/site/upbit.com">upbit.com</a>
+      </div>
+      <h3 class="site-dir-h3">Production AI APIs, Package &amp; Container Registries</h3>
+      <div class="site-dir-links">
+        <a href="/site/api.openai.com">api.openai.com</a>
+        <a href="/site/api.anthropic.com">api.anthropic.com</a>
+        <a href="/site/api.mistral.ai">api.mistral.ai</a>
+        <a href="/site/api.groq.com">api.groq.com</a>
+        <a href="/site/api.cohere.com">api.cohere.com</a>
+        <a href="/site/api.x.ai">api.x.ai</a>
+        <a href="/site/api.deepseek.com">api.deepseek.com</a>
+        <a href="/site/openrouter.ai">openrouter.ai</a>
+        <a href="/site/api.together.xyz">api.together.xyz</a>
+        <a href="/site/generativelanguage.googleapis.com">generativelanguage.googleapis.com</a>
+        <a href="/site/api.github.com">api.github.com</a>
+        <a href="/site/codeload.github.com">codeload.github.com</a>
+        <a href="/site/raw.githubusercontent.com">raw.githubusercontent.com</a>
+        <a href="/site/ghcr.io">ghcr.io</a>
+        <a href="/site/registry-1.docker.io">registry-1.docker.io</a>
+        <a href="/site/hub.docker.com">hub.docker.com</a>
+        <a href="/site/pypi.org">pypi.org</a>
+        <a href="/site/files.pythonhosted.org">files.pythonhosted.org</a>
+        <a href="/site/registry.npmjs.org">registry.npmjs.org</a>
+        <a href="/site/crates.io">crates.io</a>
+        <a href="/site/static.crates.io">static.crates.io</a>
+        <a href="/site/proxy.golang.org">proxy.golang.org</a>
+        <a href="/site/rubygems.org">rubygems.org</a>
+        <a href="/site/bitbucket.org">bitbucket.org</a>
+        <a href="/site/api.stripe.com">api.stripe.com</a>
+        <a href="/site/api.vercel.com">api.vercel.com</a>
+        <a href="/site/api.cloudflare.com">api.cloudflare.com</a>
+        <a href="/site/api.telegram.org">api.telegram.org</a>
+        <a href="/site/api.coinbase.com">api.coinbase.com</a>
+        <a href="/site/api.kraken.com">api.kraken.com</a>
+        <a href="/site/api.binance.com">api.binance.com</a>
+        <a href="/site/www.okx.com">www.okx.com</a>
+        <a href="/site/www.deribit.com">www.deribit.com</a>
+        <a href="/site/api.upbit.com">api.upbit.com</a>
+        <a href="/site/api.hyperliquid.xyz">api.hyperliquid.xyz</a>
+        <a href="/site/api.etherscan.io">api.etherscan.io</a>
+        <a href="/site/clob.polymarket.com">clob.polymarket.com</a>
+        <a href="/site/gamma-api.polymarket.com">gamma-api.polymarket.com</a>
       </div>
     </section>
 
@@ -1133,6 +1301,25 @@
     document.querySelectorAll(".quick").forEach(b => {
       b.addEventListener("click", () => runProbe(b.dataset.host));
     });
+
+    function bindStaticCopy(btnId, snippetId, defaultLabel) {
+      const btn = document.getElementById(btnId);
+      const box = document.getElementById(snippetId);
+      if (!btn || !box) return;
+      btn.addEventListener("click", async () => {
+        const text = (box.textContent || "").trim();
+        trackClientEvent("mcp_copy", "pqc-radar");
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "Copied!";
+        } catch (_) {
+          btn.textContent = "Copy failed";
+        }
+        setTimeout(() => { btn.textContent = defaultLabel; }, 1800);
+      });
+    }
+    bindStaticCopy("copyMcpCliBtn", "mcpCliSnippet", "Copy CLI");
+    bindStaticCopy("copyMcpJsonBtn", "mcpJsonSnippet", "Copy JSON");
 
     async function boot() {
       let data = null;

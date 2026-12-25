@@ -4,7 +4,7 @@
 Serves:
   - GET /                    -> web/index.html
   - GET /site/<host>         -> Programmatic SSR Post-Quantum TLS 1.3 & SSH Audit Report
-  - GET /sitemap.xml         -> Dynamic XML sitemap (5 core R7Lab URLs + 50 Top-50 /site/<host> pages)
+  - GET /sitemap.xml         -> Dynamic XML sitemap (6 core R7Lab URLs + Top-50 & 40-API /site/<host> pages)
   - GET /healthz             -> {"ok": true}
   - GET /api/census          -> data/pqc_top50_census_latest.json
   - GET /api/probe?host=...  -> SSRF-hardened live TLS 1.3 + SSH PQC probe
@@ -46,6 +46,7 @@ import pqc_audit
 ROOT = Path(__file__).resolve().parent
 DEFAULT_WEB_INDEX = ROOT / "web" / "index.html"
 DEFAULT_CENSUS_PATH = ROOT / "data" / "pqc_top50_census_latest.json"
+DEFAULT_API_CENSUS_PATH = ROOT / "data" / "pqc_api_infra_census_2026-12-24.json"
 DEFAULT_TELEMETRY_DB = ROOT / "data" / "pqc_telemetry.db"
 
 SELF_PUBLIC_IPS = frozenset({"203.236.144.229", "210.126.232.11"})
@@ -112,7 +113,7 @@ ALERT_RATE_LIMIT_WINDOW_S = 60.0
 TELEMETRY_RATE_LIMIT_MAX_REQ = 60
 TELEMETRY_RATE_LIMIT_WINDOW_S = 60.0
 MAX_JSON_BODY_BYTES = 4096
-ALLOWED_CLIENT_EVENTS = frozenset({"ci_copy", "badge_copy"})
+ALLOWED_CLIENT_EVENTS = frozenset({"ci_copy", "badge_copy", "mcp_copy"})
 
 MCP_PROTOCOL_VERSION = "2025-03-26"
 MCP_SERVER_NAME = "pqc-radar"
@@ -867,11 +868,12 @@ class ReusableThreadingHTTPServer(ThreadingHTTPServer):
 LLMS_TXT_BYTES = (
     "# R7Lab — Post-Quantum TLS 1.3, AI Search Readiness, Prediction Market Arb & MRR Infra\n\n"
     "> Live RFC 8446 §4.2.8 5-group Post-Quantum TLS 1.3 (ML-KEM / RFC 10024) wire prober, "
-    "50+ programmatic host audit pages (/site/<host>), AI Search Readiness (GEO/AEO + /llms.txt) auditor, "
-    "live prediction market arbitrage radar, verified SaaS MRR deal radar, and live Streamable-HTTP MCP server.\n\n"
+    "90+ programmatic host audit pages (/site/<host>) across Top-50 websites and 40 production AI APIs & registries, "
+    "AI Search Readiness (GEO/AEO + /llms.txt) auditor, live prediction market arbitrage radar, "
+    "verified SaaS MRR deal radar, and live Streamable-HTTP MCP server.\n\n"
     "## Live Web Tools\n"
     "- [PQC-Radar Live Prober & Top-50 Leaderboard](https://pqc.r7ai.xyz): "
-    "Wire-level TLS 1.3 ML-KEM & SSH KEXINIT auditor, SVG badges, regression alerts, and per-domain SSR reports at `https://pqc.r7ai.xyz/site/<host>`.\n"
+    "Wire-level TLS 1.3 ML-KEM & SSH KEXINIT auditor, SVG badges, regression alerts, and 90+ per-domain SSR reports at `https://pqc.r7ai.xyz/site/<host>` (Top-50 websites + 40 production APIs/registries).\n"
     "- [PQC-Radar Remote MCP Server](https://pqc.r7ai.xyz/api/mcp): "
     "Zero-auth Streamable-HTTP MCP 2025-03-26 endpoint (`io.github.R7lab/pqc-radar`) exposing `audit_host_pqc_tls_ssh`, `get_top50_pqc_census`, and `evaluate_pqc_ci_policy`.\n"
     "- [AI Search Readiness & GEO/AEO Auditor](https://r7ai.xyz/geo): "
@@ -885,7 +887,7 @@ LLMS_TXT_BYTES = (
     "- [Live Remote MCP Server](https://r7ai.xyz/mcp): "
     "Streamable-HTTP MCP endpoint published in the Official MCP Registry (`io.github.R7lab/r7lab-mcp-actors`).\n"
     "- [Full Machine-Readable Documentation (/llms-full.txt)](https://pqc.r7ai.xyz/llms-full.txt): "
-    "Complete Top-50 census data, `/site/<host>` audit URLs, RFC 8446 HRR methodology, CLI/GitHub Action usage, and MCP endpoints.\n\n"
+    "Complete Top-50 & 40-API census data, 90+ `/site/<host>` audit URLs, RFC 8446 HRR methodology, CLI/GitHub Action usage, and MCP endpoints.\n\n"
     "## Open Source & MCP Ecosystem\n"
     "- [R7lab/pqc-radar](https://github.com/R7lab/pqc-radar): "
     "Zero-dependency Python 3.12 CLI and GitHub Action (`R7lab/pqc-radar@v1`).\n"
@@ -897,11 +899,12 @@ LLMS_TXT_BYTES = (
 
 LLMS_FULL_TXT_BYTES = (
     "# R7Lab PQC-Radar & AI Infrastructure — Full Reference (/llms-full.txt)\n\n"
-    "> Complete machine-readable summary of PQC-Radar (https://pqc.r7ai.xyz), 50+ per-domain SSR audit reports "
-    "(https://pqc.r7ai.xyz/site/<host>), Top-50 Post-Quantum TLS 1.3 census, RFC 8446 §4.2.8 empty-key_share "
-    "HelloRetryRequest wire probing methodology, CLI & GitHub Action CI gate, GEO/AEO Auditor (https://r7ai.xyz/geo), "
-    "PM Arb Radar (https://r7ai.xyz/arb), MRR Deals Radar (https://r7ai.xyz/mrr), "
-    "Kimchi Premium Radar (https://r7ai.xyz/kimchi), and Live MCP (https://r7ai.xyz/mcp).\n\n"
+    "> Complete machine-readable summary of PQC-Radar (https://pqc.r7ai.xyz), 90+ per-domain SSR audit reports "
+    "(https://pqc.r7ai.xyz/site/<host>) covering Top-50 websites plus 40 production AI APIs, package registries, "
+    "and container registries, RFC 8446 §4.2.8 empty-key_share HelloRetryRequest wire probing methodology, "
+    "CLI & GitHub Action CI gate, GEO/AEO Auditor (https://r7ai.xyz/geo), PM Arb Radar (https://r7ai.xyz/arb), "
+    "MRR Deals Radar (https://r7ai.xyz/mrr), Kimchi Premium Radar (https://r7ai.xyz/kimchi), "
+    "and Live MCP (https://r7ai.xyz/mcp).\n\n"
     "## 1. Top-50 Post-Quantum TLS 1.3 Wire Census (Dec 2026)\n"
     "- **Overall TLS 1.3 PQC Adoption**: 46 / 50 (92.0%) accept hybrid ML-KEM (`X25519MLKEM768`, `0x11ec`, RFC 10024).\n"
     "- **5-Group ML-KEM Matrix**:\n"
@@ -914,16 +917,16 @@ LLMS_FULL_TXT_BYTES = (
     "  - `github.com` ([report](https://pqc.r7ai.xyz/site/github.com)): Protocol inversion — SSH `:22` negotiates hybrid PQC KEX, while HTTPS `:443`, `api.github.com`, and `ghcr.io` stay classical `X25519` (`raw.githubusercontent.com`, `gitlab.com`, `bitbucket.org` are PQC on HTTPS).\n"
     "  - `okx.com` ([report](https://pqc.r7ai.xyz/site/okx.com)): TLS 1.3 classical `X25519` (`www.okx.com` supports `0x11ec`).\n"
     "  - `toss.im` ([report](https://pqc.r7ai.xyz/site/toss.im)) and `samsung.com` ([report](https://pqc.r7ai.xyz/site/samsung.com)): TLS 1.2 legacy only (fatal alert 40 `handshake_failure` on TLS 1.3 ClientHello).\n"
-    "- **40-API / Registry Audit Highlights**: 10 / 10 major AI APIs accept `X25519MLKEM768`; `registry-1.docker.io` adds CNSA 2.0 `0x11ed`.\n\n"
+    "- **40-API / Registry Audit Highlights**: 36 / 40 (90.0%) accept `X25519MLKEM768`, including 10 / 10 major AI APIs (`api.openai.com`, `api.anthropic.com`, `api.mistral.ai`, `api.groq.com`, `api.x.ai`, `api.cohere.com`, `api.deepseek.com`, `openrouter.ai`, `api.together.xyz`, `generativelanguage.googleapis.com`); `registry-1.docker.io` adds CNSA 2.0 `0x11ed`; 4 holdouts remain (`api.github.com`, `codeload.github.com`, `ghcr.io`, `api.etherscan.io`).\n\n"
     "## 2. RFC 8446 §4.2.8 Empty-`key_share` HRR Probing Methodology\n"
     "- Naive PQC scanners that send synthetic all-zero `ML-KEM-768` key shares trigger `fatal alert 47 (illegal_parameter)` on strict TLS 1.3 stacks such as `microsoft.com`, producing false classical readings.\n"
     "- PQC-Radar sends an RFC 8446 §4.2.8 compliant TLS 1.3 `ClientHello` with an empty `client_shares` vector (`0x0033`, length `0x0002`, vector length `0x0000`).\n"
     "- Compliant TLS 1.3 servers respond with a `HelloRetryRequest` naming their preferred `NamedGroup` (`0x11ec`, `0x11eb`, `0x11ed`, `0x0201`, `0x0202`), allowing pure Python 3.12 stdlib sockets to probe all 5 ML-KEM codepoints independently without OpenSSL 3.5 locally.\n"
     "- Parallel SSH `:22` `SSH_MSG_KEXINIT` probing detects `mlkem768x25519-sha256` and `sntrup761x25519-sha512@openssh.com` with a strict 1.2s single-address connect cap.\n"
     "- **Scope Limits**: External wire KEX, leaf X.509 certificate metadata, and public SSH `:22` only; CDN-to-origin hops and future WebPKI post-quantum signatures are outside external wire visibility.\n\n"
-    "## 3. Programmatic SSR Host Reports (`/site/<host>`), Live API, CLI & GitHub Action CI Gate\n"
-    "- **Per-Domain SSR Audit Report Pages**: `GET https://pqc.r7ai.xyz/site/<host>` — instant server-rendered 5-group ML-KEM matrix, leaf cert expiry, SSH `:22` KEX audit, SVG badge, and copyable CI YAML for every Top-50 domain (e.g. `https://pqc.r7ai.xyz/site/github.com`, `https://pqc.r7ai.xyz/site/binance.com`, `https://pqc.r7ai.xyz/site/microsoft.com`, `https://pqc.r7ai.xyz/site/stripe.com`, `https://pqc.r7ai.xyz/site/openai.com`) and any valid public hostname.\n"
-    "- **Live Wire Probe API**: `GET https://pqc.r7ai.xyz/api/probe?host=<domain>` (SSRF-hardened, 10m cache, Top-50 pre-warmed)\n"
+    "## 3. 90+ Programmatic SSR Host Reports (`/site/<host>`), Live API, CLI & GitHub Action CI Gate\n"
+    "- **90+ Per-Domain SSR Audit Report Pages**: `GET https://pqc.r7ai.xyz/site/<host>` — instant server-rendered 5-group ML-KEM matrix, leaf cert expiry, SSH `:22` KEX audit, SVG badge, and copyable CI YAML across all Top-50 websites (`https://pqc.r7ai.xyz/site/github.com`, `https://pqc.r7ai.xyz/site/binance.com`, `https://pqc.r7ai.xyz/site/microsoft.com`, `https://pqc.r7ai.xyz/site/stripe.com`, `https://pqc.r7ai.xyz/site/openai.com`), 40 production APIs & package/container registries (`https://pqc.r7ai.xyz/site/api.openai.com`, `https://pqc.r7ai.xyz/site/api.anthropic.com`, `https://pqc.r7ai.xyz/site/api.github.com`, `https://pqc.r7ai.xyz/site/ghcr.io`, `https://pqc.r7ai.xyz/site/registry-1.docker.io`, `https://pqc.r7ai.xyz/site/pypi.org`, `https://pqc.r7ai.xyz/site/registry.npmjs.org`, `https://pqc.r7ai.xyz/site/crates.io`, `https://pqc.r7ai.xyz/site/api.stripe.com`), and any valid public hostname.\n"
+    "- **Live Wire Probe API**: `GET https://pqc.r7ai.xyz/api/probe?host=<domain>` (SSRF-hardened, 10m cache, Top-50 & 40-API pre-warmed)\n"
     "- **Remote Streamable-HTTP MCP Server**: `https://pqc.r7ai.xyz/api/mcp` (`GET` discovery JSON, `POST` MCP 2025-03-26 JSON-RPC 2.0, Official MCP Registry `io.github.R7lab/pqc-radar`) exposing 3 tools: `audit_host_pqc_tls_ssh`, `get_top50_pqc_census`, and `evaluate_pqc_ci_policy`.\n"
     "- **Top-50 Census JSON**: `GET https://pqc.r7ai.xyz/api/census`\n"
     "- **Embeddable Live SVG Badge**: `GET https://pqc.r7ai.xyz/badge/<domain>.svg`\n"
@@ -1874,8 +1877,8 @@ def render_site_report_html(
 
     <section class="panel">
       <div class="panel-title">
-        <span>Related Top-50 Post-Quantum TLS Reports</span>
-        <a href="/">View All 50 Domains &rarr;</a>
+        <span>Related Post-Quantum TLS Reports</span>
+        <a href="/">View All {esc(max(50, len(census_hosts_ordered)))} Audited Domains &rarr;</a>
       </div>
       <div class="sib-grid">
         {"".join(sibling_cards_html)}
@@ -1911,6 +1914,39 @@ def render_site_report_html(
 """
 
 
+def _infer_census_timestamp(raw: dict[str, Any], path: Path, fallback: str) -> str:
+    ts = raw.get("captured_at")
+    if isinstance(ts, str) and ts.strip():
+        return ts.strip()
+    m = re.search(r"(\d{4}-\d{2}-\d{2})", path.name)
+    if m:
+        return f"{m.group(1)}T00:00:00Z"
+    return fallback
+
+
+def _normalize_census_host_row(
+    row: Any,
+    *,
+    default_probed_at: str,
+    default_category: str | None = None,
+) -> tuple[str, dict[str, Any]] | None:
+    if not isinstance(row, dict):
+        return None
+    h_key = str(row.get("host") or "").strip().lower()
+    if not h_key:
+        return None
+    norm = dict(row)
+    norm["host"] = h_key
+    norm["verdict"] = dict(row.get("verdict") or {})
+    norm["https"] = dict(row.get("https") or {})
+    norm["ssh"] = dict(row.get("ssh") or {})
+    if not norm.get("category") and default_category:
+        norm["category"] = default_category
+    if not norm.get("probed_at"):
+        norm["probed_at"] = default_probed_at
+    return h_key, norm
+
+
 def create_server(
     host: str = "127.0.0.1",
     port: int = 8787,
@@ -1923,6 +1959,7 @@ def create_server(
     rate_limit_window_s: float = RATE_LIMIT_WINDOW_S,
     mcp_rate_limit_max_req: int = MCP_RATE_LIMIT_MAX_REQ,
     mcp_rate_limit_window_s: float = MCP_RATE_LIMIT_WINDOW_S,
+    api_census_path: Path | None = None,
 ) -> ThreadingHTTPServer:
     cache = TTLCache()
     limiter = RateLimiter(max_requests=rate_limit_max_req, window_seconds=rate_limit_window_s)
@@ -1941,6 +1978,7 @@ def create_server(
     web_dir = web_index.parent
     census_hosts: dict[str, dict[str, Any]] = {}
     census_hosts_ordered: list[str] = []
+    top50_hosts_ordered: list[str] = []
     census_changes: dict[str, dict[str, Any]] = {}
     census_overall: dict[str, Any] = {}
     census_pq_matrix_summary: dict[str, int] = {}
@@ -1949,7 +1987,7 @@ def create_server(
     if census_path.exists():
         try:
             c_raw = json.loads(census_path.read_text(encoding="utf-8"))
-            census_captured_at = c_raw.get("captured_at") or utc_iso()
+            census_captured_at = _infer_census_timestamp(c_raw, census_path, utc_iso())
             census_baseline_date = c_raw.get("baseline_date")
             census_overall = dict(c_raw.get("overall") or {})
             census_pq_matrix_summary = dict(c_raw.get("pq_matrix_summary") or {})
@@ -1958,13 +1996,42 @@ def create_server(
                 if ch_host:
                     census_changes[ch_host] = ch
             for row in c_raw.get("hosts", []):
-                h_key = str(row.get("host") or "").strip().lower()
-                if h_key:
-                    census_hosts[h_key] = row
+                parsed_row = _normalize_census_host_row(row, default_probed_at=census_captured_at)
+                if not parsed_row:
+                    continue
+                h_key, norm_row = parsed_row
+                if h_key not in census_hosts:
+                    census_hosts[h_key] = norm_row
                     census_hosts_ordered.append(h_key)
-                    warm_entry = dict(row)
-                    warm_entry.setdefault("probed_at", census_captured_at)
-                    cache.set(h_key, warm_entry, ttl_seconds=PREWARM_TTL_SECONDS)
+                    top50_hosts_ordered.append(h_key)
+                    cache.set(h_key, dict(norm_row), ttl_seconds=PREWARM_TTL_SECONDS)
+        except Exception:  # noqa: BLE001
+            pass
+
+    effective_api_census_path = (
+        api_census_path
+        if api_census_path is not None
+        else (census_path.parent / DEFAULT_API_CENSUS_PATH.name)
+    )
+    if effective_api_census_path.exists():
+        try:
+            api_raw = json.loads(effective_api_census_path.read_text(encoding="utf-8"))
+            api_captured_at = _infer_census_timestamp(
+                api_raw, effective_api_census_path, census_captured_at or utc_iso()
+            )
+            for row in api_raw.get("hosts", []):
+                parsed_row = _normalize_census_host_row(
+                    row,
+                    default_probed_at=api_captured_at,
+                    default_category="API & Infra",
+                )
+                if not parsed_row:
+                    continue
+                h_key, norm_row = parsed_row
+                if h_key not in census_hosts:
+                    census_hosts[h_key] = norm_row
+                    census_hosts_ordered.append(h_key)
+                    cache.set(h_key, dict(norm_row), ttl_seconds=PREWARM_TTL_SECONDS)
         except Exception:  # noqa: BLE001
             pass
 
@@ -2093,7 +2160,7 @@ def create_server(
             categories_seen: list[str] = []
             matched: list[dict[str, Any]] = []
 
-            for h in census_hosts_ordered:
+            for h in top50_hosts_ordered:
                 row = census_hosts[h]
                 verdict = row.get("verdict") or {}
                 https = row.get("https") or {}
@@ -2154,7 +2221,7 @@ def create_server(
                     }
                 )
 
-            total_hosts = len(census_hosts_ordered)
+            total_hosts = len(top50_hosts_ordered)
             payload = {
                 "captured_at": census_captured_at,
                 "baseline_date": census_baseline_date,
@@ -2911,6 +2978,15 @@ def create_server(
                 )
                 return
 
+            if path == "/a7c4e91b308f26d5b49e10c7a3f82d16.txt":
+                self._send_bytes(
+                    HTTPStatus.OK,
+                    b"a7c4e91b308f26d5b49e10c7a3f82d16",
+                    "text/plain; charset=utf-8",
+                    extra_headers={"Cache-Control": "public, max-age=86400"},
+                )
+                return
+
             site_match = SITE_PATH_RE.match(path)
             if site_match:
                 raw_host = unquote(site_match.group(1))
@@ -3160,6 +3236,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=8787)
     parser.add_argument("--web-index", type=Path, default=DEFAULT_WEB_INDEX)
     parser.add_argument("--census", type=Path, default=DEFAULT_CENSUS_PATH)
+    parser.add_argument("--api-census", type=Path, default=None)
     parser.add_argument("--telemetry-db", type=Path, default=DEFAULT_TELEMETRY_DB)
     args = parser.parse_args(argv)
 
@@ -3169,6 +3246,7 @@ def main(argv: list[str] | None = None) -> int:
         web_index=args.web_index,
         census_path=args.census,
         telemetry_db=args.telemetry_db,
+        api_census_path=args.api_census,
     )
     print(f"PQC-Radar listening on http://{args.host}:{args.port} (census={args.census})", flush=True)
     try:
