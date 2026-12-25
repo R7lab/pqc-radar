@@ -775,13 +775,18 @@
           <div class="mcp-badges">
             <a class="mcp-badge" href="https://registry.modelcontextprotocol.io/?search=io.github.R7lab%2Fpqc-radar" target="_blank" rel="noopener">Official MCP Registry: <code>io.github.R7lab/pqc-radar</code></a>
             <a class="mcp-badge" href="https://glama.ai/mcp/connectors/io.github.R7lab/pqc-radar" target="_blank" rel="noopener">Glama Connector</a>
-            <a class="mcp-badge" href="https://pqc.r7ai.xyz/api/mcp" target="_blank" rel="noopener">JSON Spec</a>
+            <a class="mcp-badge" href="https://pqc.r7ai.xyz/api/mcp" target="_blank" rel="noopener">MCP Spec</a>
+            <a class="mcp-badge" href="https://pqc.r7ai.xyz/.well-known/x402" target="_blank" rel="noopener">x402 Bulk API ($0.01 / 25 hosts)</a>
           </div>
         </div>
         <p class="mcp-desc">
           Give Claude Code, Claude Desktop, or Cursor live 5-group ML-KEM TLS &amp; SSH auditing (<code>audit_host_pqc_tls_ssh</code>),
           Top-50 census queries (<code>get_top50_pqc_census</code>), and CI policy evaluation (<code>evaluate_pqc_ci_policy</code>) at
-          <code>https://pqc.r7ai.xyz/api/mcp</code> — zero signup, 30 free tool calls/hour.
+          <code>https://pqc.r7ai.xyz/api/mcp</code> — zero signup, 30 free tool calls/hour. Need internal VPC auditing? Run
+          <code>docker run -i --rm ghcr.io/r7lab/pqc-radar:latest --allow-private</code>. Need high-volume external scans?
+          Call zero-rate-limit <a href="https://pqc.r7ai.xyz/.well-known/x402" target="_blank" rel="noopener"><code>POST /api/v1/audit-batch</code></a>
+          ($0.01 Base/Polygon USDC via x402 for up to 25 hosts) or run bulk fleet jobs on
+          <a href="https://apify.com/r7lab" target="_blank" rel="noopener">Apify</a>.
         </p>
         <div class="mcp-grid">
           <div class="mcp-card">
