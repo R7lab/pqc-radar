@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-25T01:06:54Z",
+  "captured_at": "2026-12-25T03:35:09Z",
   "baseline_date": "2026-12-12T20:22:57Z",
   "total_hosts": 50,
   "overall": {
@@ -2484,7 +2484,9 @@
           "MLKEM1024": false
         },
         "protocol": "TLSv1.3",
-        "peer_sig_type": "rsa_pss_rsae_sha256",
+        "cipher": "TLS_AES_128_GCM_SHA256",
+        "server_temp_key": "X25519, 253 bits",
+        "peer_sig_type": "RSA-PSS",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
