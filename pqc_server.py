@@ -143,7 +143,7 @@ X402_PRICE_ATOMIC = "10000"  # $0.01 USDC (6 decimals)
 X402_PRICE_USD = "$0.01"
 X402_BATCH_MAX_HOSTS = 25
 X402_BATCH_PUBLIC_URL = "https://pqc.r7ai.xyz/api/v1/audit-batch"
-APIFY_STORE_URL = "https://apify.com/r7lab"
+APIFY_STORE_URL = "https://apify.com/r7lab/pqc-tls-ssh-auditor"
 
 _MCP_META_OUTPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
