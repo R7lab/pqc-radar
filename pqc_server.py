@@ -13,11 +13,15 @@ Serves:
   - POST /api/alerts         -> Rate-limited regression alert registration (email / https webhook)
   - POST /api/telemetry      -> Anonymous UI conversion event counter (e.g. ci_copy)
   - GET|POST|DELETE /api/mcp -> Streamable-HTTP MCP 2025-03-26 endpoint (3 PQC security tools)
+  - GET|POST /api/v1/audit-batch -> Zero-rate-limit x402 paid batch PQC auditor (1-25 hosts, $0.01 USDC)
+  - GET /.well-known/x402    -> Machine-readable x402 Bazaar discovery catalog
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 from collections import OrderedDict, deque
 import concurrent.futures
 import contextlib
@@ -38,7 +42,9 @@ import sys
 import threading
 import time
 from typing import Any, Callable
+import urllib.error
 from urllib.parse import parse_qs, quote, unquote, urlparse
+import urllib.request
 import xml.sax.saxutils as saxutils
 
 import pqc_audit
@@ -129,6 +135,15 @@ MCP_MAX_SESSIONS = 4096
 MCP_MAX_BATCH_SIZE = 20
 MCP_CI_MAX_HOSTS = 10
 MCP_CENSUS_FILTERS = frozenset({"all", "ready", "holdout", "cnsa2", "pure_mlkem", "inversion"})
+
+PAYAI_FACILITATOR_URL = "https://facilitator.payai.network"
+USDC_BASE_ADDRESS = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+USDC_POLYGON_ADDRESS = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"
+X402_PRICE_ATOMIC = "10000"  # $0.01 USDC (6 decimals)
+X402_PRICE_USD = "$0.01"
+X402_BATCH_MAX_HOSTS = 25
+X402_BATCH_PUBLIC_URL = "https://pqc.r7ai.xyz/api/v1/audit-batch"
+APIFY_STORE_URL = "https://apify.com/r7lab"
 
 _MCP_META_OUTPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -710,6 +725,15 @@ def build_mcp_discovery_payload(rate_limit_per_hour: int = MCP_RATE_LIMIT_MAX_RE
             "tools_call_per_hour": rate_limit_per_hour,
             "auth_required": False,
         },
+        "paid_batch_api": {
+            "url": X402_BATCH_PUBLIC_URL,
+            "method": "POST",
+            "max_hosts_per_call": X402_BATCH_MAX_HOSTS,
+            "price_usd": X402_PRICE_USD,
+            "protocol": "x402",
+            "networks": ["base", "polygon"],
+            "discovery": "https://pqc.r7ai.xyz/.well-known/x402",
+        },
         "tools": [
             {
                 "name": t["name"],
@@ -739,6 +763,367 @@ def build_mcp_discovery_payload(rate_limit_per_hour: int = MCP_RATE_LIMIT_MAX_RE
             },
         },
     }
+
+
+def build_pqc_x402_batch_schema() -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": {
+            "hosts": {
+                "type": "array",
+                "items": {"type": "string", "minLength": 3, "maxLength": 255},
+                "minItems": 1,
+                "maxItems": X402_BATCH_MAX_HOSTS,
+                "description": f"1 to {X402_BATCH_MAX_HOSTS} public hostnames to audit concurrently.",
+            },
+            "require_https_pqc": {
+                "type": "boolean",
+                "default": True,
+                "description": "Fail hosts that do not negotiate Post-Quantum ML-KEM TLS 1.3.",
+            },
+            "require_cnsa2": {
+                "type": "boolean",
+                "default": False,
+                "description": "Fail hosts that do not accept NSA CNSA 2.0 SecP384r1MLKEM1024 (0x11ed).",
+            },
+            "fail_on_inversion": {
+                "type": "boolean",
+                "default": True,
+                "description": "Fail hosts exhibiting HTTPS/SSH protocol inversion.",
+            },
+            "min_cert_days": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3650,
+                "default": 14,
+                "description": "Minimum leaf certificate days remaining (0 disables expiry check).",
+            },
+            "fresh": {
+                "type": "boolean",
+                "default": False,
+                "description": "Bypass the 10-minute server cache and run fresh live wire probes.",
+            },
+        },
+        "required": ["hosts"],
+        "additionalProperties": False,
+    }
+
+
+def build_pqc_x402_payment_required_payload(
+    wallet_address: str,
+    *,
+    error_message: str | None = None,
+    invalid_reason: str | None = None,
+) -> dict[str, Any]:
+    """Build spec-compliant HTTP 402 + Bazaar payload for POST /api/v1/audit-batch."""
+    body_schema = build_pqc_x402_batch_schema()
+    example_body = {
+        "hosts": ["cloudflare.com", "github.com", "binance.com", "openai.com", "microsoft.com"],
+        "require_https_pqc": True,
+        "require_cnsa2": False,
+        "fail_on_inversion": True,
+        "min_cert_days": 14,
+    }
+    output_schema: dict[str, Any] = {
+        "input": {
+            "type": "http",
+            "method": "POST",
+            "bodyType": "json",
+            "bodyFields": {
+                k: {
+                    "type": v.get("type", "string"),
+                    "required": k in body_schema.get("required", []),
+                    "description": v.get("description", ""),
+                }
+                for k, v in body_schema["properties"].items()
+            },
+        },
+        "output": {
+            "ok": {"type": "boolean", "description": "True when the paid batch PQC audit succeeded."},
+            "endpoint": {"type": "string", "description": "Direct REST endpoint path."},
+            "data": {"type": "object", "description": "Pass/fail verdict, per-host 5-group ML-KEM matrix, SSH posture, cert expiry & GitHub Action YAML."},
+            "_meta": {"type": "object", "description": "Timing and x402 on-chain settlement receipt metadata."},
+        },
+    }
+    bazaar_ext = {
+        "info": {
+            "input": {
+                "type": "http",
+                "method": "POST",
+                "bodyType": "json",
+                "body": example_body,
+            },
+            "output": {
+                "type": "json",
+                "example": {
+                    "ok": True,
+                    "endpoint": "/api/v1/audit-batch",
+                    "data": {
+                        "passed": False,
+                        "summary": {"total_hosts": 5, "passed_hosts": 4, "failed_hosts": 1},
+                        "hosts": [],
+                        "failures": [],
+                    },
+                },
+            },
+        },
+        "schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+                "input": {
+                    "type": "object",
+                    "properties": {
+                        "type": {"type": "string", "const": "http"},
+                        "method": {"type": "string", "const": "POST"},
+                        "bodyType": {"type": "string", "const": "json"},
+                        "body": body_schema,
+                    },
+                    "required": ["type", "method", "bodyType", "body"],
+                },
+                "output": {"type": "object"},
+            },
+            "required": ["input"],
+        },
+    }
+    payload: dict[str, Any] = {
+        "x402Version": 1,
+        "error": error_message
+        or (
+            f"Payment required ({X402_PRICE_USD} USDC on Base or Polygon via x402). "
+            f"Send POST {X402_BATCH_PUBLIC_URL} with up to {X402_BATCH_MAX_HOSTS} public hostnames "
+            "and a base64 X-PAYMENT or PAYMENT-SIGNATURE header."
+        ),
+        "facilitator": PAYAI_FACILITATOR_URL,
+        "accepts": [
+            {
+                "scheme": "exact",
+                "network": "base",
+                "maxAmountRequired": X402_PRICE_ATOMIC,
+                "asset": USDC_BASE_ADDRESS,
+                "payTo": wallet_address,
+                "resource": X402_BATCH_PUBLIC_URL,
+                "description": f"PQC-Radar Bulk Batch Wire Audit (up to {X402_BATCH_MAX_HOSTS} domains, 5-group ML-KEM + SSH + CI YAML) — {X402_PRICE_USD} USDC on Base",
+                "mimeType": "application/json",
+                "maxTimeoutSeconds": 60,
+                "extra": {"name": "USD Coin", "version": "2"},
+                "facilitatorUrl": PAYAI_FACILITATOR_URL,
+                "outputSchema": output_schema,
+            },
+            {
+                "scheme": "exact",
+                "network": "polygon",
+                "maxAmountRequired": X402_PRICE_ATOMIC,
+                "asset": USDC_POLYGON_ADDRESS,
+                "payTo": wallet_address,
+                "resource": X402_BATCH_PUBLIC_URL,
+                "description": f"PQC-Radar Bulk Batch Wire Audit (up to {X402_BATCH_MAX_HOSTS} domains, 5-group ML-KEM + SSH + CI YAML) — {X402_PRICE_USD} USDC on Polygon",
+                "mimeType": "application/json",
+                "maxTimeoutSeconds": 60,
+                "extra": {"name": "USD Coin", "version": "2"},
+                "facilitatorUrl": PAYAI_FACILITATOR_URL,
+                "outputSchema": output_schema,
+            },
+        ],
+        "extensions": {"bazaar": bazaar_ext},
+        "usage": {
+            "method": "POST",
+            "url": X402_BATCH_PUBLIC_URL,
+            "headers": {
+                "Content-Type": "application/json",
+                "X-PAYMENT": "<base64-encoded x402 v1 exact USDC payment payload>",
+            },
+            "example_body": example_body,
+            "discovery_catalog": "https://pqc.r7ai.xyz/.well-known/x402",
+            "free_mcp_endpoint": MCP_PUBLIC_URL,
+        },
+        "bulk_alternative": {
+            "apify_store": APIFY_STORE_URL,
+            "github": "https://github.com/R7lab/pqc-radar",
+        },
+    }
+    if invalid_reason:
+        payload["invalidReason"] = invalid_reason
+    return payload
+
+
+def build_pqc_x402_well_known_catalog(wallet_address: str) -> dict[str, Any]:
+    """Build `GET /.well-known/x402` discovery catalog for PQC-Radar paid batch audits."""
+    body_schema = build_pqc_x402_batch_schema()
+    example_body = {
+        "hosts": ["cloudflare.com", "github.com", "binance.com", "openai.com", "microsoft.com"],
+        "require_https_pqc": True,
+        "require_cnsa2": False,
+        "fail_on_inversion": True,
+        "min_cert_days": 14,
+    }
+    return {
+        "version": 1,
+        "provider": "R7Lab",
+        "service": MCP_SERVER_NAME,
+        "payTo": wallet_address or None,
+        "facilitator": PAYAI_FACILITATOR_URL,
+        "networks": ["base", "polygon"],
+        "assets": {
+            "base": USDC_BASE_ADDRESS,
+            "polygon": USDC_POLYGON_ADDRESS,
+        },
+        "mcp_endpoint": MCP_PUBLIC_URL,
+        "resources": [X402_BATCH_PUBLIC_URL],
+        "endpoints": [
+            {
+                "slug": "audit-batch",
+                "path": "/api/v1/audit-batch",
+                "url": X402_BATCH_PUBLIC_URL,
+                "method": "POST",
+                "title": "PQC-Radar Bulk Batch TLS 1.3 ML-KEM & SSH Wire Auditor (1-25 domains)",
+                "description": (
+                    f"Zero-rate-limit concurrent RFC 8446 §4.2.8 5-group ML-KEM TLS 1.3, leaf X.509 cert expiry, "
+                    f"and SSH :22 KEXINIT audit across up to {X402_BATCH_MAX_HOSTS} public domains per call."
+                ),
+                "price_usd": X402_PRICE_USD,
+                "maxAmountRequired": X402_PRICE_ATOMIC,
+                "scheme": "exact",
+                "networks": ["base", "polygon"],
+                "example_body": example_body,
+                "input_schema": body_schema,
+            }
+        ],
+        "companion_catalog": "https://r7ai.xyz/.well-known/x402",
+        "documentation": "https://github.com/R7lab/pqc-radar",
+        "bulk_alternative": APIFY_STORE_URL,
+    }
+
+
+def decode_x402_payment_header(raw_header: str) -> dict[str, Any]:
+    """Safely decode a base64-encoded JSON x402 X-PAYMENT / PAYMENT-SIGNATURE header."""
+    text = raw_header.strip()
+    if not text or len(text) > 16_384:
+        raise ValueError("X-PAYMENT header is empty or exceeds 16KB limit.")
+    try:
+        raw_bytes = base64.b64decode(text.encode("ascii"), validate=True)
+    except (UnicodeEncodeError, binascii.Error, ValueError):
+        padded = text + ("=" * ((4 - len(text) % 4) % 4))
+        if not re.fullmatch(r"[A-Za-z0-9_-]+={0,2}", padded):
+            raise ValueError("Invalid base64 encoding in X-PAYMENT header.")
+        try:
+            raw_bytes = base64.urlsafe_b64decode(padded.encode("ascii"))
+        except Exception as exc:  # noqa: BLE001
+            raise ValueError("Invalid base64 encoding in X-PAYMENT header.") from exc
+    try:
+        parsed = json.loads(raw_bytes.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Invalid JSON in X-PAYMENT header: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise ValueError("Decoded X-PAYMENT payload must be a JSON object.")
+    return parsed
+
+
+def encode_x402_payment_response(receipt: dict[str, Any]) -> str:
+    raw = json.dumps(receipt, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return base64.b64encode(raw).decode("ascii")
+
+
+def _x402_payment_keys(payment_payload: dict[str, Any]) -> tuple[str, str | None]:
+    canonical = json.dumps(payment_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    payment_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    auth_key: str | None = None
+    inner = payment_payload.get("payload")
+    network = str(payment_payload.get("network") or "").strip().lower()
+    if isinstance(inner, dict):
+        auth = inner.get("authorization")
+        if isinstance(auth, dict):
+            sender = str(auth.get("from") or "").strip().lower()
+            nonce = str(auth.get("nonce") or "").strip().lower()
+            if sender and nonce:
+                auth_key = hashlib.sha256(f"{network}:{sender}:{nonce}".encode("utf-8")).hexdigest()
+    return payment_hash, auth_key
+
+
+def _payai_post_json(url: str, body: dict[str, Any], timeout_s: float) -> tuple[int, dict[str, Any] | None]:
+    raw_body = json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=raw_body,
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": f"{MCP_SERVER_NAME}/{MCP_SERVER_VERSION}",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            status = int(resp.status)
+            raw = resp.read()
+    except urllib.error.HTTPError as err:
+        status = int(err.code)
+        raw = err.read()
+    try:
+        parsed = json.loads(raw.decode("utf-8"))
+        return status, parsed if isinstance(parsed, dict) else None
+    except Exception:  # noqa: BLE001
+        return status, None
+
+
+def payai_verify_payment(
+    payment_payload: dict[str, Any],
+    payment_requirements: dict[str, Any],
+    *,
+    facilitator_url: str = PAYAI_FACILITATOR_URL,
+    timeout_s: float = 10.0,
+) -> dict[str, Any]:
+    """Pure-stdlib PayAI Facilitator /verify call for x402 v1 payments."""
+    url = f"{facilitator_url.rstrip('/')}/verify"
+    body = {
+        "x402Version": 1,
+        "paymentPayload": payment_payload,
+        "paymentRequirements": payment_requirements,
+    }
+    try:
+        status, data = _payai_post_json(url, body, timeout_s)
+        if data is None:
+            return {"isValid": False, "invalidReason": f"facilitator_verify_http_{status}"}
+        if status >= 400 and data.get("isValid") is not False:
+            return {
+                "isValid": False,
+                "invalidReason": str(
+                    data.get("invalidReason") or data.get("error") or f"facilitator_verify_http_{status}"
+                ),
+            }
+        return data
+    except Exception as exc:  # noqa: BLE001
+        return {"isValid": False, "invalidReason": f"facilitator_verify_error: {type(exc).__name__}"}
+
+
+def payai_settle_payment(
+    payment_payload: dict[str, Any],
+    payment_requirements: dict[str, Any],
+    *,
+    facilitator_url: str = PAYAI_FACILITATOR_URL,
+    timeout_s: float = 25.0,
+) -> dict[str, Any]:
+    """Pure-stdlib PayAI Facilitator /settle call for verified x402 v1 payments."""
+    url = f"{facilitator_url.rstrip('/')}/settle"
+    body = {
+        "x402Version": 1,
+        "paymentPayload": payment_payload,
+        "paymentRequirements": payment_requirements,
+    }
+    try:
+        status, data = _payai_post_json(url, body, timeout_s)
+        if data is None:
+            return {"success": False, "errorReason": f"facilitator_settle_http_{status}"}
+        if status >= 400 and data.get("success") is not False:
+            return {
+                "success": False,
+                "errorReason": str(
+                    data.get("errorReason") or data.get("error") or f"facilitator_settle_http_{status}"
+                ),
+            }
+        return data
+    except Exception as exc:  # noqa: BLE001
+        return {"success": False, "errorReason": f"facilitator_settle_error: {type(exc).__name__}"}
 
 
 def sanitize_referrer_domain(referer: str | None) -> str:
@@ -906,6 +1291,56 @@ class TelemetryStore:
                     """
                 )
                 conn.execute("CREATE INDEX IF NOT EXISTS idx_alerts_host ON alerts(host)")
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS x402_payments (
+                        payment_hash TEXT PRIMARY KEY,
+                        auth_key TEXT UNIQUE,
+                        ts TEXT NOT NULL,
+                        network TEXT NOT NULL,
+                        payer TEXT,
+                        tx_hash TEXT,
+                        amount_atomic TEXT NOT NULL,
+                        host_count INTEGER NOT NULL
+                    )
+                    """
+                )
+
+    def is_x402_payment_used(self, payment_hash: str, auth_key: str | None = None) -> bool:
+        with self._lock, contextlib.closing(self._connect()) as conn:
+            if auth_key:
+                row = conn.execute(
+                    "SELECT 1 FROM x402_payments WHERE payment_hash = ? OR auth_key = ? LIMIT 1",
+                    (payment_hash, auth_key),
+                ).fetchone()
+            else:
+                row = conn.execute(
+                    "SELECT 1 FROM x402_payments WHERE payment_hash = ? LIMIT 1",
+                    (payment_hash,),
+                ).fetchone()
+            return row is not None
+
+    def record_x402_payment(
+        self,
+        *,
+        payment_hash: str,
+        auth_key: str | None,
+        network: str,
+        payer: str,
+        tx_hash: str,
+        amount_atomic: str,
+        host_count: int,
+    ) -> None:
+        with self._lock, contextlib.closing(self._connect()) as conn:
+            with conn:
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO x402_payments
+                    (payment_hash, auth_key, ts, network, payer, tx_hash, amount_atomic, host_count)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (payment_hash, auth_key, utc_iso(), network, payer, tx_hash, amount_atomic, int(host_count)),
+                )
 
     def hash_visitor(self, client_ip: str) -> tuple[str, str]:
         day = utc_day()
@@ -949,11 +1384,13 @@ class TelemetryStore:
                     SUM(CASE WHEN event_type = 'badge_copy' THEN 1 ELSE 0 END) AS badge_copies,
                     SUM(CASE WHEN event_type = 'mcp_init' THEN 1 ELSE 0 END) AS mcp_inits,
                     SUM(CASE WHEN event_type = 'mcp_list' THEN 1 ELSE 0 END) AS mcp_lists,
-                    SUM(CASE WHEN event_type = 'mcp_call' THEN 1 ELSE 0 END) AS mcp_calls
+                    SUM(CASE WHEN event_type = 'mcp_call' THEN 1 ELSE 0 END) AS mcp_calls,
+                    SUM(CASE WHEN event_type = 'x402_paid' THEN 1 ELSE 0 END) AS x402_paid_calls
                 FROM events
                 """
             ).fetchone()
             alerts_row = conn.execute("SELECT COUNT(*) AS cnt FROM alerts").fetchone()
+            x402_row = conn.execute("SELECT COUNT(*) AS cnt FROM x402_payments").fetchone()
             top_hosts = conn.execute(
                 """
                 SELECT host, COUNT(*) AS cnt
@@ -984,6 +1421,8 @@ class TelemetryStore:
             "mcp_inits": int(totals["mcp_inits"] or 0),
             "mcp_lists": int(totals["mcp_lists"] or 0),
             "mcp_calls": int(totals["mcp_calls"] or 0),
+            "x402_enabled": bool(os.environ.get("R7_X402_WALLET", "").strip()),
+            "x402_paid_calls": max(int(totals["x402_paid_calls"] or 0), int(x402_row["cnt"] or 0)),
             "alerts_registered": int(alerts_row["cnt"] or 0),
             "top_probed_hosts": [{"host": r["host"], "count": int(r["cnt"])} for r in top_hosts],
             "top_referrers": [{"referrer": r["referrer"], "count": int(r["cnt"])} for r in top_refs],
@@ -2347,6 +2786,187 @@ class PqcRadarRuntime:
                     del self.inflight_events[clean_host]
                 own_event.set()
 
+    def validate_batch_audit_args(
+        self,
+        arguments: dict[str, Any],
+        *,
+        max_hosts: int = MCP_CI_MAX_HOSTS,
+    ) -> dict[str, Any]:
+        raw_hosts = arguments.get("hosts")
+        if not isinstance(raw_hosts, list) or not raw_hosts:
+            raise ValueError(f"`hosts` must be a non-empty array of 1 to {max_hosts} hostnames.")
+        if len(raw_hosts) > max_hosts:
+            raise ValueError(f"`hosts` may contain at most {max_hosts} hostnames per call.")
+
+        require_https_pqc = _mcp_coerce_bool(
+            arguments.get("require_https_pqc"), default=True, field="require_https_pqc"
+        )
+        require_cnsa2 = _mcp_coerce_bool(
+            arguments.get("require_cnsa2"), default=False, field="require_cnsa2"
+        )
+        fail_on_inversion = _mcp_coerce_bool(
+            arguments.get("fail_on_inversion"), default=True, field="fail_on_inversion"
+        )
+        min_cert_days = _mcp_coerce_int(
+            arguments.get("min_cert_days"),
+            default=14,
+            minimum=0,
+            maximum=3650,
+            field="min_cert_days",
+        )
+        force_fresh = _mcp_coerce_bool(
+            arguments.get("fresh"), default=False, field="fresh"
+        )
+
+        clean_hosts: list[str] = []
+        seen: set[str] = set()
+        for item in raw_hosts:
+            if not isinstance(item, str) or not item.strip():
+                raise ValueError("Every entry in `hosts` must be a non-empty hostname string.")
+            ch = validate_mcp_hostname(
+                item, allow_private=self.allow_private, resolver=self.resolver
+            )
+            if ch not in seen:
+                seen.add(ch)
+                clean_hosts.append(ch)
+        return {
+            "clean_hosts": clean_hosts,
+            "require_https_pqc": require_https_pqc,
+            "require_cnsa2": require_cnsa2,
+            "fail_on_inversion": fail_on_inversion,
+            "min_cert_days": min_cert_days,
+            "force_fresh": force_fresh,
+        }
+
+    def run_batch_audit(
+        self,
+        parsed_args: dict[str, Any],
+        client_ip: str,
+        *,
+        max_workers: int = 5,
+    ) -> tuple[dict[str, Any], str]:
+        clean_hosts: list[str] = parsed_args["clean_hosts"]
+        require_https_pqc: bool = parsed_args["require_https_pqc"]
+        require_cnsa2: bool = parsed_args["require_cnsa2"]
+        fail_on_inversion: bool = parsed_args["fail_on_inversion"]
+        min_cert_days: int = parsed_args["min_cert_days"]
+        force_fresh: bool = parsed_args["force_fresh"]
+
+        def _audit_one(h: str) -> tuple[str, dict[str, Any], bool]:
+            try:
+                res, was_cached = self.probe_host_shared(
+                    h,
+                    client_ip,
+                    force_fresh=force_fresh,
+                    bypass_probe_limiter=True,
+                )
+                return h, res, was_cached
+            except Exception as exc:  # noqa: BLE001
+                return (
+                    h,
+                    {
+                        "host": h,
+                        "verdict": {
+                            "surface_verdict": "PROBE_ERROR",
+                            "https_pqc_ready": False,
+                            "ssh_reachable": False,
+                            "ssh_pqc_ready": False,
+                            "inversion_note": None,
+                        },
+                        "https": {"error": f"{type(exc).__name__}: {exc}"},
+                        "ssh": {"reachable": False},
+                    },
+                    False,
+                )
+
+        workers = max(1, min(max_workers, len(clean_hosts)))
+        results_map: dict[str, tuple[dict[str, Any], bool]] = {}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            for h_name, res, was_cached in pool.map(_audit_one, clean_hosts):
+                results_map[h_name] = (res, was_cached)
+
+        host_rows: list[dict[str, Any]] = []
+        all_failures: list[str] = []
+        passed_hosts = 0
+
+        for h in clean_hosts:
+            res, was_cached = results_map[h]
+            verdict = res.get("verdict") or {}
+            https = res.get("https") or {}
+            raw_probe = https.get("raw_pqc_probe") or {}
+            _, supported_groups = _extract_pq_matrix(res)
+            https_pqc = bool(verdict.get("https_pqc_ready") or https.get("server_supports_pqc_hybrid"))
+            cnsa2_ready = "SecP384r1MLKEM1024" in supported_groups
+            inversion = _is_protocol_inversion(res)
+            cert_days = pqc_audit._extract_cert_days_remaining(https.get("leaf_cert"))
+            v_label, _, _ = site_verdict_meta(res)
+
+            host_failures: list[str] = []
+            if https.get("error"):
+                host_failures.append(f"{h}: TLS probe error ({https['error']})")
+            else:
+                posture = https.get("posture") or ("PQC_HYBRID_READY" if https_pqc else "CLASSICAL_ONLY")
+                if require_https_pqc and not https_pqc:
+                    host_failures.append(f"{h}: HTTPS lacks hybrid PQC key exchange (posture={posture})")
+                if require_cnsa2 and not cnsa2_ready:
+                    host_failures.append(f"{h}: HTTPS lacks CNSA 2.0 SecP384r1MLKEM1024 (0x11ed)")
+                if fail_on_inversion and inversion:
+                    note = verdict.get("inversion_note") or "SSH and HTTPS PQC postures diverge"
+                    host_failures.append(f"{h}: PROTOCOL_INVERSION ({note})")
+                if min_cert_days > 0 and isinstance(cert_days, (int, float)) and cert_days < min_cert_days:
+                    host_failures.append(f"{h}: leaf certificate expires in {cert_days}d (< {min_cert_days}d)")
+
+            host_passed = len(host_failures) == 0
+            if host_passed:
+                passed_hosts += 1
+            all_failures.extend(host_failures)
+
+            host_rows.append(
+                {
+                    "host": h,
+                    "passed": host_passed,
+                    "cached": was_cached,
+                    "verdict_label": v_label,
+                    "surface_verdict": verdict.get("surface_verdict"),
+                    "https_pqc_ready": https_pqc,
+                    "cnsa2_ready": cnsa2_ready,
+                    "preferred_group": raw_probe.get("selected_group"),
+                    "supported_pqc_groups": supported_groups,
+                    "ssh_reachable": bool(verdict.get("ssh_reachable")),
+                    "ssh_pqc_ready": bool(verdict.get("ssh_pqc_ready")),
+                    "protocol_inversion": inversion,
+                    "cert_days_remaining": cert_days,
+                    "failures": host_failures,
+                    "report_url": f"https://pqc.r7ai.xyz/site/{quote(h, safe='')}",
+                }
+            )
+
+        ci_yaml = _build_mcp_ci_workflow_yaml(
+            clean_hosts,
+            require_https_pqc=require_https_pqc,
+            require_cnsa2=require_cnsa2,
+            fail_on_inversion=fail_on_inversion,
+            min_cert_days=min_cert_days,
+        )
+        payload = {
+            "passed": len(all_failures) == 0,
+            "policy": {
+                "require_https_pqc": require_https_pqc,
+                "require_cnsa2": require_cnsa2,
+                "fail_on_inversion": fail_on_inversion,
+                "min_cert_days": min_cert_days,
+            },
+            "summary": {
+                "total_hosts": len(clean_hosts),
+                "passed_hosts": passed_hosts,
+                "failed_hosts": len(clean_hosts) - passed_hosts,
+            },
+            "hosts": host_rows,
+            "failures": all_failures,
+            "github_action_yaml": ci_yaml,
+        }
+        return payload, f"ci_policy:{clean_hosts[0]}"
+
     def exec_mcp_tool(
         self,
         tool_name: str,
@@ -2495,155 +3115,8 @@ class PqcRadarRuntime:
             return payload, f"census:{flt}"
 
         if tool_name == "evaluate_pqc_ci_policy":
-            raw_hosts = arguments.get("hosts")
-            if not isinstance(raw_hosts, list) or not raw_hosts:
-                raise ValueError("`hosts` must be a non-empty array of 1 to 10 hostnames.")
-            if len(raw_hosts) > MCP_CI_MAX_HOSTS:
-                raise ValueError(f"`hosts` may contain at most {MCP_CI_MAX_HOSTS} hostnames per call.")
-
-            require_https_pqc = _mcp_coerce_bool(
-                arguments.get("require_https_pqc"), default=True, field="require_https_pqc"
-            )
-            require_cnsa2 = _mcp_coerce_bool(
-                arguments.get("require_cnsa2"), default=False, field="require_cnsa2"
-            )
-            fail_on_inversion = _mcp_coerce_bool(
-                arguments.get("fail_on_inversion"), default=True, field="fail_on_inversion"
-            )
-            min_cert_days = _mcp_coerce_int(
-                arguments.get("min_cert_days"),
-                default=14,
-                minimum=0,
-                maximum=3650,
-                field="min_cert_days",
-            )
-
-            clean_hosts: list[str] = []
-            seen: set[str] = set()
-            for item in raw_hosts:
-                if not isinstance(item, str) or not item.strip():
-                    raise ValueError("Every entry in `hosts` must be a non-empty hostname string.")
-                ch = validate_mcp_hostname(
-                    item, allow_private=self.allow_private, resolver=self.resolver
-                )
-                if ch not in seen:
-                    seen.add(ch)
-                    clean_hosts.append(ch)
-
-            def _audit_one(h: str) -> tuple[str, dict[str, Any], bool]:
-                try:
-                    res, was_cached = self.probe_host_shared(
-                        h,
-                        client_ip,
-                        force_fresh=False,
-                        bypass_probe_limiter=True,
-                    )
-                    return h, res, was_cached
-                except Exception as exc:  # noqa: BLE001
-                    return (
-                        h,
-                        {
-                            "host": h,
-                            "verdict": {
-                                "surface_verdict": "PROBE_ERROR",
-                                "https_pqc_ready": False,
-                                "ssh_reachable": False,
-                                "ssh_pqc_ready": False,
-                                "inversion_note": None,
-                            },
-                            "https": {"error": f"{type(exc).__name__}: {exc}"},
-                            "ssh": {"reachable": False},
-                        },
-                        False,
-                    )
-
-            max_workers = max(1, min(5, len(clean_hosts)))
-            results_map: dict[str, tuple[dict[str, Any], bool]] = {}
-            with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
-                for h_name, res, was_cached in pool.map(_audit_one, clean_hosts):
-                    results_map[h_name] = (res, was_cached)
-
-            host_rows: list[dict[str, Any]] = []
-            all_failures: list[str] = []
-            passed_hosts = 0
-
-            for h in clean_hosts:
-                res, was_cached = results_map[h]
-                verdict = res.get("verdict") or {}
-                https = res.get("https") or {}
-                raw_probe = https.get("raw_pqc_probe") or {}
-                _, supported_groups = _extract_pq_matrix(res)
-                https_pqc = bool(verdict.get("https_pqc_ready") or https.get("server_supports_pqc_hybrid"))
-                cnsa2_ready = "SecP384r1MLKEM1024" in supported_groups
-                inversion = _is_protocol_inversion(res)
-                cert_days = pqc_audit._extract_cert_days_remaining(https.get("leaf_cert"))
-                v_label, _, _ = site_verdict_meta(res)
-
-                host_failures: list[str] = []
-                if https.get("error"):
-                    host_failures.append(f"{h}: TLS probe error ({https['error']})")
-                else:
-                    posture = https.get("posture") or ("PQC_HYBRID_READY" if https_pqc else "CLASSICAL_ONLY")
-                    if require_https_pqc and not https_pqc:
-                        host_failures.append(f"{h}: HTTPS lacks hybrid PQC key exchange (posture={posture})")
-                    if require_cnsa2 and not cnsa2_ready:
-                        host_failures.append(f"{h}: HTTPS lacks CNSA 2.0 SecP384r1MLKEM1024 (0x11ed)")
-                    if fail_on_inversion and inversion:
-                        note = verdict.get("inversion_note") or "SSH and HTTPS PQC postures diverge"
-                        host_failures.append(f"{h}: PROTOCOL_INVERSION ({note})")
-                    if min_cert_days > 0 and isinstance(cert_days, (int, float)) and cert_days < min_cert_days:
-                        host_failures.append(f"{h}: leaf certificate expires in {cert_days}d (< {min_cert_days}d)")
-
-                host_passed = len(host_failures) == 0
-                if host_passed:
-                    passed_hosts += 1
-                all_failures.extend(host_failures)
-
-                host_rows.append(
-                    {
-                        "host": h,
-                        "passed": host_passed,
-                        "cached": was_cached,
-                        "verdict_label": v_label,
-                        "surface_verdict": verdict.get("surface_verdict"),
-                        "https_pqc_ready": https_pqc,
-                        "cnsa2_ready": cnsa2_ready,
-                        "preferred_group": raw_probe.get("selected_group"),
-                        "supported_pqc_groups": supported_groups,
-                        "ssh_reachable": bool(verdict.get("ssh_reachable")),
-                        "ssh_pqc_ready": bool(verdict.get("ssh_pqc_ready")),
-                        "protocol_inversion": inversion,
-                        "cert_days_remaining": cert_days,
-                        "failures": host_failures,
-                        "report_url": f"https://pqc.r7ai.xyz/site/{quote(h, safe='')}",
-                    }
-                )
-
-            ci_yaml = _build_mcp_ci_workflow_yaml(
-                clean_hosts,
-                require_https_pqc=require_https_pqc,
-                require_cnsa2=require_cnsa2,
-                fail_on_inversion=fail_on_inversion,
-                min_cert_days=min_cert_days,
-            )
-            payload = {
-                "passed": len(all_failures) == 0,
-                "policy": {
-                    "require_https_pqc": require_https_pqc,
-                    "require_cnsa2": require_cnsa2,
-                    "fail_on_inversion": fail_on_inversion,
-                    "min_cert_days": min_cert_days,
-                },
-                "summary": {
-                    "total_hosts": len(clean_hosts),
-                    "passed_hosts": passed_hosts,
-                    "failed_hosts": len(clean_hosts) - passed_hosts,
-                },
-                "hosts": host_rows,
-                "failures": all_failures,
-                "github_action_yaml": ci_yaml,
-            }
-            return payload, f"ci_policy:{clean_hosts[0]}"
+            parsed_args = self.validate_batch_audit_args(arguments, max_hosts=MCP_CI_MAX_HOSTS)
+            return self.run_batch_audit(parsed_args, client_ip, max_workers=5)
 
         raise KeyError(f"Unknown tool: {tool_name}")
 
@@ -3004,6 +3477,9 @@ def create_server(
     mcp_rate_limit_max_req: int = MCP_RATE_LIMIT_MAX_REQ,
     mcp_rate_limit_window_s: float = MCP_RATE_LIMIT_WINDOW_S,
     api_census_path: Path | None = None,
+    x402_wallet: str | None = None,
+    x402_verifier: Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]] | None = None,
+    x402_settler: Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]] | None = None,
 ) -> ThreadingHTTPServer:
     limiter = RateLimiter(max_requests=rate_limit_max_req, window_seconds=rate_limit_window_s)
     alert_limiter = RateLimiter(max_requests=ALERT_RATE_LIMIT_MAX_REQ, window_seconds=ALERT_RATE_LIMIT_WINDOW_S)
@@ -3043,6 +3519,232 @@ def create_server(
     _remove_mcp_session = runtime.remove_mcp_session
     _probe_host_shared = runtime.probe_host_shared
     _handle_mcp_rpc_message = runtime.handle_mcp_rpc_message
+
+    _verify_x402 = x402_verifier or payai_verify_payment
+    _settle_x402 = x402_settler or payai_settle_payment
+    x402_inflight_lock = threading.Lock()
+    x402_inflight: set[str] = set()
+
+    def _get_x402_wallet() -> str:
+        if x402_wallet is not None:
+            return x402_wallet.strip()
+        return os.environ.get("R7_X402_WALLET", "").strip()
+
+    def _x402_cors_headers(extra: dict[str, str] | None = None) -> dict[str, str]:
+        headers = {
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, X-PAYMENT, PAYMENT-SIGNATURE",
+            "Access-Control-Expose-Headers": "X-PAYMENT-RESPONSE, PAYMENT-REQUIRED",
+        }
+        if extra:
+            headers.update(extra)
+        return headers
+
+    def _handle_x402_batch_post(
+        body: dict[str, Any],
+        raw_x_payment: str,
+        client_ip: str,
+        referer: str | None,
+    ) -> tuple[int, dict[str, Any], dict[str, str]]:
+        extra_headers: dict[str, str] = {}
+        wallet = _get_x402_wallet()
+        if not wallet:
+            return (
+                int(HTTPStatus.SERVICE_UNAVAILABLE),
+                {
+                    "error": "x402_not_configured",
+                    "message": "Direct x402 batch endpoint requires R7_X402_WALLET on the server.",
+                    "free_mcp_endpoint": MCP_PUBLIC_URL,
+                },
+                extra_headers,
+            )
+
+        if not raw_x_payment:
+            telemetry.record(client_ip, "x402_challenge", host="audit-batch:unpaid_post", referrer=referer)
+            return (
+                int(HTTPStatus.PAYMENT_REQUIRED),
+                build_pqc_x402_payment_required_payload(wallet),
+                extra_headers,
+            )
+
+        # Validate batch arguments BEFORE verifying or settling any USDC payment!
+        try:
+            parsed_args = runtime.validate_batch_audit_args(body, max_hosts=X402_BATCH_MAX_HOSTS)
+        except ValueError as exc:
+            return (
+                int(HTTPStatus.BAD_REQUEST),
+                {"error": "invalid_arguments", "message": str(exc)},
+                extra_headers,
+            )
+
+        challenge = build_pqc_x402_payment_required_payload(wallet)
+        try:
+            payment_payload = decode_x402_payment_header(raw_x_payment)
+        except ValueError as exc:
+            return (
+                int(HTTPStatus.PAYMENT_REQUIRED),
+                build_pqc_x402_payment_required_payload(
+                    wallet,
+                    error_message=f"Invalid X-PAYMENT header: {exc}",
+                    invalid_reason="invalid_payment_header",
+                ),
+                extra_headers,
+            )
+
+        ver = payment_payload.get("x402Version", 1)
+        if ver != 1 or isinstance(ver, bool):
+            return (
+                int(HTTPStatus.PAYMENT_REQUIRED),
+                build_pqc_x402_payment_required_payload(
+                    wallet,
+                    error_message=f"Unsupported x402Version: {ver!r}. Expected 1.",
+                    invalid_reason="unsupported_x402_version",
+                ),
+                extra_headers,
+            )
+
+        scheme = str(payment_payload.get("scheme") or "").strip().lower()
+        network = str(payment_payload.get("network") or "").strip().lower()
+        matched_req = next(
+            (
+                req
+                for req in challenge["accepts"]
+                if req["scheme"] == scheme and req["network"] == network
+            ),
+            None,
+        )
+        if matched_req is None:
+            return (
+                int(HTTPStatus.PAYMENT_REQUIRED),
+                build_pqc_x402_payment_required_payload(
+                    wallet,
+                    error_message=f"Unsupported payment scheme/network: {scheme!r}/{network!r}. Expected exact/base or exact/polygon.",
+                    invalid_reason="unsupported_scheme_or_network",
+                ),
+                extra_headers,
+            )
+
+        pay_hash, auth_key = _x402_payment_keys(payment_payload)
+        if telemetry.is_x402_payment_used(pay_hash, auth_key):
+            return (
+                int(HTTPStatus.PAYMENT_REQUIRED),
+                build_pqc_x402_payment_required_payload(
+                    wallet,
+                    error_message="This x402 payment authorization has already been settled (replay rejected).",
+                    invalid_reason="payment_already_used",
+                ),
+                extra_headers,
+            )
+
+        keys = (pay_hash,) if not auth_key else (pay_hash, auth_key)
+        with x402_inflight_lock:
+            if any(k in x402_inflight for k in keys):
+                return (
+                    int(HTTPStatus.PAYMENT_REQUIRED),
+                    build_pqc_x402_payment_required_payload(
+                        wallet,
+                        error_message="This x402 payment authorization is currently being processed.",
+                        invalid_reason="payment_in_flight",
+                    ),
+                    extra_headers,
+                )
+            for k in keys:
+                x402_inflight.add(k)
+
+        try:
+            try:
+                verify_res = _verify_x402(payment_payload, matched_req)
+            except Exception as exc:  # noqa: BLE001
+                verify_res = {"isValid": False, "invalidReason": f"facilitator_verify_error: {type(exc).__name__}"}
+
+            if not isinstance(verify_res, dict) or verify_res.get("isValid") is not True:
+                reason = (
+                    str(verify_res.get("invalidReason") or verify_res.get("error") or "payment_verification_failed")
+                    if isinstance(verify_res, dict)
+                    else "payment_verification_failed"
+                )
+                return (
+                    int(HTTPStatus.PAYMENT_REQUIRED),
+                    build_pqc_x402_payment_required_payload(
+                        wallet,
+                        error_message=f"x402 payment verification failed: {reason}",
+                        invalid_reason=reason,
+                    ),
+                    extra_headers,
+                )
+
+            t0 = time.monotonic()
+            data, _ = runtime.run_batch_audit(parsed_args, client_ip, max_workers=8)
+            elapsed_ms = int(round((time.monotonic() - t0) * 1000))
+
+            try:
+                settle_res = _settle_x402(payment_payload, matched_req)
+            except Exception as exc:  # noqa: BLE001
+                settle_res = {"success": False, "errorReason": f"facilitator_settle_error: {type(exc).__name__}"}
+
+            if not isinstance(settle_res, dict) or settle_res.get("success") is not True:
+                reason = (
+                    str(settle_res.get("errorReason") or settle_res.get("error") or "payment_settlement_failed")
+                    if isinstance(settle_res, dict)
+                    else "payment_settlement_failed"
+                )
+                return (
+                    int(HTTPStatus.PAYMENT_REQUIRED),
+                    build_pqc_x402_payment_required_payload(
+                        wallet,
+                        error_message=f"x402 payment settlement failed: {reason}",
+                        invalid_reason=reason,
+                    ),
+                    extra_headers,
+                )
+
+            receipt = {
+                "success": True,
+                "transaction": str(settle_res.get("transaction") or ""),
+                "network": str(settle_res.get("network") or matched_req["network"]),
+                "payer": str(
+                    settle_res.get("payer")
+                    or (verify_res.get("payer") if isinstance(verify_res, dict) else "")
+                    or ""
+                ),
+            }
+            telemetry.record_x402_payment(
+                payment_hash=pay_hash,
+                auth_key=auth_key,
+                network=receipt["network"],
+                payer=receipt["payer"],
+                tx_hash=receipt["transaction"],
+                amount_atomic=str(matched_req["maxAmountRequired"]),
+                host_count=len(parsed_args["clean_hosts"]),
+            )
+            telemetry.record(
+                client_ip,
+                "x402_paid",
+                host=f"audit-batch:{len(parsed_args['clean_hosts'])}",
+                referrer=referer,
+            )
+            extra_headers["X-PAYMENT-RESPONSE"] = encode_x402_payment_response(receipt)
+            return (
+                int(HTTPStatus.OK),
+                {
+                    "ok": True,
+                    "endpoint": "/api/v1/audit-batch",
+                    "data": data,
+                    "_meta": {
+                        "server": f"{MCP_SERVER_NAME}/{MCP_SERVER_VERSION}",
+                        "elapsed_ms": elapsed_ms,
+                        "x402_paid": True,
+                        "x402_settlement": receipt,
+                        "bulk_alternative": APIFY_STORE_URL,
+                    },
+                },
+                extra_headers,
+            )
+        finally:
+            with x402_inflight_lock:
+                for k in keys:
+                    x402_inflight.discard(k)
 
     class PqcRadarHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
@@ -3150,6 +3852,15 @@ def create_server(
                     extra_headers={"Access-Control-Max-Age": "86400"},
                 )
                 return
+            if path in ("/api/v1/audit-batch", "/api/v1/audit-batch/", "/api/v1/x402", "/.well-known/x402"):
+                self._send_bytes(
+                    HTTPStatus.NO_CONTENT,
+                    b"",
+                    "text/plain",
+                    cors=False,
+                    extra_headers=_x402_cors_headers({"Access-Control-Max-Age": "86400"}),
+                )
+                return
             self._send_bytes(HTTPStatus.NO_CONTENT, b"", "text/plain")
 
         def do_DELETE(self) -> None:  # noqa: N802
@@ -3195,6 +3906,46 @@ def create_server(
             path = parsed.path
             client_ip = self._client_ip()
             referer = self.headers.get("Referer")
+
+            if path in ("/api/v1/audit-batch", "/api/v1/audit-batch/"):
+                raw_x_payment = (
+                    self.headers.get("X-PAYMENT")
+                    or self.headers.get("PAYMENT-SIGNATURE")
+                    or ""
+                ).strip()
+                if not raw_x_payment:
+                    status, resp_payload, extra = _handle_x402_batch_post({}, "", client_ip, referer)
+                    body_bytes = (json.dumps(resp_payload, ensure_ascii=False) + "\n").encode("utf-8")
+                    self._send_bytes(
+                        status,
+                        body_bytes,
+                        "application/json; charset=utf-8",
+                        cors=False,
+                        extra_headers=_x402_cors_headers({"Cache-Control": "no-store", **extra}),
+                    )
+                    return
+                try:
+                    req_body = self._read_json_body(max_bytes=MCP_MAX_JSON_BODY_BYTES)
+                except ValueError as exc:
+                    body_bytes = (json.dumps({"error": "invalid_json", "message": str(exc)}) + "\n").encode("utf-8")
+                    self._send_bytes(
+                        HTTPStatus.BAD_REQUEST,
+                        body_bytes,
+                        "application/json; charset=utf-8",
+                        cors=False,
+                        extra_headers=_x402_cors_headers({"Cache-Control": "no-store"}),
+                    )
+                    return
+                status, resp_payload, extra = _handle_x402_batch_post(req_body, raw_x_payment, client_ip, referer)
+                body_bytes = (json.dumps(resp_payload, ensure_ascii=False) + "\n").encode("utf-8")
+                self._send_bytes(
+                    status,
+                    body_bytes,
+                    "application/json; charset=utf-8",
+                    cors=False,
+                    extra_headers=_x402_cors_headers({"Cache-Control": "no-store", **extra}),
+                )
+                return
 
             if path in ("/api/mcp", "/api/mcp/"):
                 incoming_sid = self.headers.get("Mcp-Session-Id", "").strip()
@@ -3531,6 +4282,38 @@ def create_server(
                     card_path.read_bytes(),
                     "image/svg+xml; charset=utf-8",
                     extra_headers={"Cache-Control": "public, max-age=3600"},
+                )
+                return
+
+            if path in ("/.well-known/x402", "/api/v1/x402"):
+                cat = build_pqc_x402_well_known_catalog(_get_x402_wallet())
+                body_bytes = (json.dumps(cat, ensure_ascii=False) + "\n").encode("utf-8")
+                self._send_bytes(
+                    HTTPStatus.OK,
+                    body_bytes,
+                    "application/json; charset=utf-8",
+                    cors=False,
+                    extra_headers=_x402_cors_headers({"Cache-Control": "public, max-age=120"}),
+                )
+                return
+
+            if path in ("/api/v1/audit-batch", "/api/v1/audit-batch/"):
+                wallet = _get_x402_wallet()
+                if not wallet:
+                    self._send_json(
+                        HTTPStatus.SERVICE_UNAVAILABLE,
+                        {"error": "x402_not_configured", "free_mcp_endpoint": MCP_PUBLIC_URL},
+                    )
+                    return
+                telemetry.record(client_ip, "x402_challenge", host="audit-batch:get_discovery", referrer=referer)
+                payload_402 = build_pqc_x402_payment_required_payload(wallet)
+                body_bytes = (json.dumps(payload_402, ensure_ascii=False) + "\n").encode("utf-8")
+                self._send_bytes(
+                    HTTPStatus.PAYMENT_REQUIRED,
+                    body_bytes,
+                    "application/json; charset=utf-8",
+                    cors=False,
+                    extra_headers=_x402_cors_headers({"Cache-Control": "no-store"}),
                 )
                 return
 
