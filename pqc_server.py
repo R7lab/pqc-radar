@@ -12,12 +12,14 @@ Serves:
   - GET /api/stats           -> Aggregated anonymous telemetry counters
   - POST /api/alerts         -> Rate-limited regression alert registration (email / https webhook)
   - POST /api/telemetry      -> Anonymous UI conversion event counter (e.g. ci_copy)
+  - GET|POST|DELETE /api/mcp -> Streamable-HTTP MCP 2025-03-26 endpoint (3 PQC security tools)
 """
 
 from __future__ import annotations
 
 import argparse
 from collections import OrderedDict, deque
+import concurrent.futures
 import contextlib
 from datetime import datetime, timezone
 import hashlib
@@ -112,6 +114,117 @@ TELEMETRY_RATE_LIMIT_WINDOW_S = 60.0
 MAX_JSON_BODY_BYTES = 4096
 ALLOWED_CLIENT_EVENTS = frozenset({"ci_copy", "badge_copy"})
 
+MCP_PROTOCOL_VERSION = "2025-03-26"
+MCP_SERVER_NAME = "pqc-radar"
+MCP_SERVER_VERSION = "1.0.0"
+MCP_PUBLIC_URL = "https://pqc.r7ai.xyz/api/mcp"
+MCP_RATE_LIMIT_MAX_REQ = 30
+MCP_RATE_LIMIT_WINDOW_S = 3600.0
+MCP_MAX_JSON_BODY_BYTES = 32_768
+MCP_MAX_SESSIONS = 4096
+MCP_MAX_BATCH_SIZE = 20
+MCP_CI_MAX_HOSTS = 10
+MCP_CENSUS_FILTERS = frozenset({"all", "ready", "holdout", "cnsa2", "pure_mlkem", "inversion"})
+
+MCP_TOOL_DEFINITIONS: list[dict[str, Any]] = [
+    {
+        "name": "audit_host_pqc_tls_ssh",
+        "description": (
+            "Run a wire-level RFC 8446 §4.2.8 empty-key_share HelloRetryRequest audit of a public "
+            "hostname across all 5 NIST ML-KEM TLS 1.3 groups (0x11ec, 0x11eb, 0x11ed, 0x0201, 0x0202), "
+            "leaf X.509 certificate key/expiry, optional SSH :22 KEXINIT post-quantum support, "
+            "and HTTPS/SSH protocol-inversion detection."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "host": {
+                    "type": "string",
+                    "description": "Public domain name or HTTPS URL to audit (e.g. 'github.com', 'microsoft.com', 'binance.com').",
+                    "minLength": 3,
+                    "maxLength": 255,
+                },
+                "check_ssh": {
+                    "type": "boolean",
+                    "description": "Include SSH :22 KEXINIT post-quantum check and protocol-inversion detection (default true).",
+                    "default": True,
+                },
+            },
+            "required": ["host"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_top50_pqc_census",
+        "description": (
+            "Query PQC-Radar's live Top-50 Post-Quantum TLS 1.3 & SSH wire census with summary "
+            "adoption counts and filtered domain matches (all, ready, holdout, cnsa2, pure_mlkem, inversion)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "filter": {
+                    "type": "string",
+                    "enum": ["all", "ready", "holdout", "cnsa2", "pure_mlkem", "inversion"],
+                    "description": "Subset filter: 'all', 'ready', 'holdout', 'cnsa2' (0x11ed), 'pure_mlkem' (0x0201/0x0202), or 'inversion'.",
+                    "default": "all",
+                },
+                "category": {
+                    "type": "string",
+                    "description": "Optional case-insensitive category filter (e.g. 'AI Frontier', 'Cloud & Dev Infra', 'Crypto', 'Big Tech', 'Finance').",
+                    "maxLength": 80,
+                },
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "evaluate_pqc_ci_policy",
+        "description": (
+            "Concurrently audit 1-10 public hostnames against a Post-Quantum TLS 1.3, CNSA 2.0, "
+            "SSH protocol-inversion, and certificate-expiry CI gate policy, returning a pass/fail "
+            "verdict, per-host failures, and ready-to-paste R7lab/pqc-radar@v1 GitHub Action YAML."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "hosts": {
+                    "type": "array",
+                    "items": {"type": "string", "minLength": 3, "maxLength": 255},
+                    "minItems": 1,
+                    "maxItems": MCP_CI_MAX_HOSTS,
+                    "description": "1 to 10 public hostnames to evaluate (e.g. ['cloudflare.com', 'github.com']).",
+                },
+                "require_https_pqc": {
+                    "type": "boolean",
+                    "description": "Fail hosts that do not negotiate Post-Quantum ML-KEM TLS 1.3 (default true).",
+                    "default": True,
+                },
+                "require_cnsa2": {
+                    "type": "boolean",
+                    "description": "Fail hosts that do not accept NSA CNSA 2.0 SecP384r1MLKEM1024 / 0x11ed (default false).",
+                    "default": False,
+                },
+                "fail_on_inversion": {
+                    "type": "boolean",
+                    "description": "Fail hosts exhibiting HTTPS/SSH protocol inversion (default true).",
+                    "default": True,
+                },
+                "min_cert_days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3650,
+                    "description": "Minimum leaf certificate days remaining; 0 disables expiry check (default 14).",
+                    "default": 14,
+                },
+            },
+            "required": ["hosts"],
+            "additionalProperties": False,
+        },
+    },
+]
+MCP_TOOL_NAMES = frozenset(t["name"] for t in MCP_TOOL_DEFINITIONS)
+
 
 def utc_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -172,6 +285,264 @@ def validate_public_hostname(
             raise ValueError(f"Resolved IP {ip_str} for {s} is not permitted.")
 
     return s
+
+
+normalize_public_host = validate_public_hostname
+
+
+def _mcp_jsonrpc_result(req_id: Any, result: dict[str, Any]) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": req_id, "result": result}
+
+
+def _mcp_jsonrpc_error(req_id: Any, code: int, message: str, data: Any = None) -> dict[str, Any]:
+    err: dict[str, Any] = {"code": code, "message": message}
+    if data is not None:
+        err["data"] = data
+    return {"jsonrpc": "2.0", "id": req_id, "error": err}
+
+
+def _mcp_coerce_bool(value: Any, *, default: bool, field: str) -> bool:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        low = value.strip().lower()
+        if low in {"true", "1", "yes"}:
+            return True
+        if low in {"false", "0", "no"}:
+            return False
+    raise ValueError(f"`{field}` must be a boolean.")
+
+
+def _mcp_coerce_int(value: Any, *, default: int, minimum: int, maximum: int, field: str) -> int:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        raise ValueError(f"`{field}` must be an integer between {minimum} and {maximum}.")
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"`{field}` must be an integer between {minimum} and {maximum}.") from exc
+    if parsed < minimum or parsed > maximum:
+        raise ValueError(f"`{field}` must be an integer between {minimum} and {maximum}.")
+    return parsed
+
+
+def _extract_pq_matrix(result: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], list[str]]:
+    """Build full 5-group ML-KEM matrix dict and list of supported group names."""
+    verdict = result.get("verdict") or {}
+    https = result.get("https") or {}
+    raw_probe = https.get("raw_pqc_probe") or {}
+    pq_groups = https.get("pq_groups") or {}
+    https_pqc = bool(verdict.get("https_pqc_ready") or https.get("server_supports_pqc_hybrid"))
+    selected_group = str(raw_probe.get("selected_group") or "").strip()
+
+    matrix: dict[str, dict[str, Any]] = {}
+    supported: list[str] = []
+    for g_name, g_code, g_label, _ in PQ_GROUPS_SPEC:
+        is_supported = bool(pq_groups.get(g_name)) or (https_pqc and selected_group == g_name)
+        is_preferred = bool(selected_group and selected_group == g_name)
+        matrix[g_name] = {
+            "codepoint": g_code,
+            "construction": g_label,
+            "supported": is_supported,
+            "preferred": is_preferred,
+        }
+        if is_supported:
+            supported.append(g_name)
+    return matrix, supported
+
+
+def _is_protocol_inversion(result: dict[str, Any]) -> bool:
+    verdict = result.get("verdict") or {}
+    if str(verdict.get("surface_verdict") or "") == "PROTOCOL_INVERSION":
+        return True
+    ssh = result.get("ssh") or {}
+    ssh_open = bool(verdict.get("ssh_reachable") or ssh.get("reachable") or ssh.get("banner"))
+    https_pqc = bool(verdict.get("https_pqc_ready"))
+    ssh_pqc = bool(verdict.get("ssh_pqc_ready"))
+    return ssh_open and (https_pqc != ssh_pqc)
+
+
+def _format_mcp_host_audit(
+    clean_host: str,
+    result: dict[str, Any],
+    *,
+    cached: bool,
+    check_ssh: bool,
+) -> dict[str, Any]:
+    """Shape an audit_host_surface dict into a crisp MCP tool output."""
+    verdict = result.get("verdict") or {}
+    https = result.get("https") or {}
+    ssh = result.get("ssh") or {}
+    raw_probe = https.get("raw_pqc_probe") or {}
+    leaf_cert = https.get("leaf_cert") or {}
+    matrix, supported_groups = _extract_pq_matrix(result)
+    https_pqc = bool(verdict.get("https_pqc_ready") or https.get("server_supports_pqc_hybrid"))
+    cnsa2_ready = "SecP384r1MLKEM1024" in supported_groups
+    cert_days = pqc_audit._extract_cert_days_remaining(leaf_cert)
+
+    if check_ssh:
+        ssh_reachable = bool(verdict.get("ssh_reachable") or ssh.get("reachable") or ssh.get("banner"))
+        ssh_pqc_ready = bool(verdict.get("ssh_pqc_ready"))
+        inversion = _is_protocol_inversion(result)
+        verdict_label, _, summary_clause = site_verdict_meta(result)
+        surface_verdict = str(verdict.get("surface_verdict") or ("HTTPS_ONLY_PQC_READY" if https_pqc else "CLASSICAL_EXPOSED"))
+        inversion_note = verdict.get("inversion_note")
+        ssh_payload: dict[str, Any] = {
+            "checked": True,
+            "reachable": ssh_reachable,
+            "banner": ssh.get("banner"),
+            "posture": ssh.get("posture"),
+            "pqc_kex": ssh.get("pqc_kex") or [],
+            "mlkem_preferred": bool(ssh.get("mlkem_preferred")),
+            "legacy_host_keys": ssh.get("legacy_host_keys") or [],
+            "error": ssh.get("error"),
+        }
+    else:
+        https_only_res = {
+            "host": clean_host,
+            "verdict": {
+                "surface_verdict": "HTTPS_ONLY_PQC_READY" if https_pqc else "CLASSICAL_EXPOSED",
+                "https_pqc_ready": https_pqc,
+                "ssh_reachable": False,
+                "ssh_pqc_ready": False,
+                "inversion_note": None,
+            },
+            "https": https,
+            "ssh": {"reachable": False},
+        }
+        ssh_reachable = None
+        ssh_pqc_ready = None
+        inversion = False
+        verdict_label, _, summary_clause = site_verdict_meta(https_only_res)
+        surface_verdict = "HTTPS_ONLY_PQC_READY" if https_pqc else "CLASSICAL_EXPOSED"
+        inversion_note = None
+        ssh_payload = {"checked": False, "skipped": True}
+
+    host_q = quote(clean_host, safe="")
+    return {
+        "host": clean_host,
+        "cached": cached,
+        "probed_at": result.get("probed_at") or utc_iso(),
+        "report_url": f"https://pqc.r7ai.xyz/site/{host_q}",
+        "badge_url": f"https://pqc.r7ai.xyz/badge/{host_q}.svg",
+        "verdict": {
+            "label": verdict_label,
+            "surface_verdict": surface_verdict,
+            "https_pqc_ready": https_pqc,
+            "cnsa2_ready": cnsa2_ready,
+            "ssh_reachable": ssh_reachable,
+            "ssh_pqc_ready": ssh_pqc_ready,
+            "protocol_inversion": inversion,
+            "inversion_note": inversion_note,
+            "summary": f"{clean_host} {summary_clause}.",
+        },
+        "tls": {
+            "protocol": https.get("protocol"),
+            "posture": https.get("posture"),
+            "preferred_group": raw_probe.get("selected_group"),
+            "preferred_group_id": raw_probe.get("selected_group_id"),
+            "cipher_id": raw_probe.get("cipher_id") or https.get("cipher"),
+            "peer_sig_type": https.get("peer_sig_type"),
+            "supported_pqc_groups": supported_groups,
+            "pq_matrix": matrix,
+            "error": https.get("error"),
+        },
+        "leaf_cert": {
+            "pubkey_alg": leaf_cert.get("pubkey_alg"),
+            "pubkey_bits": leaf_cert.get("pubkey_bits"),
+            "curve": leaf_cert.get("curve"),
+            "sig_alg": leaf_cert.get("sig_alg"),
+            "not_after": leaf_cert.get("not_after"),
+            "days_remaining": cert_days,
+            "validity_days": leaf_cert.get("validity_days"),
+            "pki_agility": leaf_cert.get("pki_agility"),
+        },
+        "ssh": ssh_payload,
+    }
+
+
+def _build_mcp_ci_workflow_yaml(
+    hosts: list[str],
+    *,
+    require_https_pqc: bool,
+    require_cnsa2: bool,
+    fail_on_inversion: bool,
+    min_cert_days: int,
+) -> str:
+    hosts_str = " ".join(hosts)
+    b = lambda v: "true" if v else "false"
+    return "\n".join(
+        [
+            "name: PQC TLS Regression Gate",
+            "on:",
+            "  schedule:",
+            '    - cron: "0 9 * * 1"',
+            "  workflow_dispatch:",
+            "jobs:",
+            "  pqc-gate:",
+            "    runs-on: ubuntu-latest",
+            "    steps:",
+            "      - uses: R7lab/pqc-radar@v1",
+            "        with:",
+            f'          hosts: "{hosts_str}"',
+            f'          require-https-pqc: "{b(require_https_pqc)}"',
+            f'          require-cnsa2: "{b(require_cnsa2)}"',
+            f'          fail-on-inversion: "{b(fail_on_inversion)}"',
+            f'          check-ssh: "{b(fail_on_inversion)}"',
+            f'          min-cert-days: "{min_cert_days}"',
+        ]
+    )
+
+
+def build_mcp_discovery_payload(rate_limit_per_hour: int = MCP_RATE_LIMIT_MAX_REQ) -> dict[str, Any]:
+    """Human and machine-readable discovery JSON for GET /api/mcp."""
+    return {
+        "name": MCP_SERVER_NAME,
+        "version": MCP_SERVER_VERSION,
+        "protocolVersion": MCP_PROTOCOL_VERSION,
+        "transport": "streamable-http",
+        "endpoint": MCP_PUBLIC_URL,
+        "registry": "io.github.R7lab/pqc-radar",
+        "description": (
+            "Zero-dependency RFC 8446 §4.2.8 Post-Quantum TLS 1.3 (ML-KEM) & SSH wire auditor, "
+            "Top-50 census query engine, and CI policy evaluator."
+        ),
+        "website": "https://pqc.r7ai.xyz",
+        "repository": "https://github.com/R7lab/pqc-radar",
+        "rate_limit": {
+            "tools_call_per_hour": rate_limit_per_hour,
+            "auth_required": False,
+        },
+        "tools": [
+            {
+                "name": t["name"],
+                "description": t["description"],
+                "inputSchema": t["inputSchema"],
+            }
+            for t in MCP_TOOL_DEFINITIONS
+        ],
+        "client_config": {
+            "claude_desktop": {
+                "mcpServers": {
+                    "pqc-radar": {
+                        "url": MCP_PUBLIC_URL,
+                        "transport": "streamable-http",
+                    }
+                }
+            },
+            "cursor": {
+                "mcpServers": {
+                    "pqc-radar": {
+                        "url": MCP_PUBLIC_URL,
+                        "type": "http",
+                    }
+                }
+            },
+        },
+    }
 
 
 def sanitize_referrer_domain(referer: str | None) -> str:
@@ -266,7 +637,8 @@ class RateLimiter:
         self._lock = threading.Lock()
         self._hits: dict[str, deque[float]] = {}
 
-    def allow(self, key: str) -> bool:
+    def check_and_record(self, key: str) -> tuple[bool, int, int]:
+        """Return (allowed, remaining, retry_after_seconds)."""
         now = time.monotonic()
         cutoff = now - self._window
         with self._lock:
@@ -274,13 +646,19 @@ class RateLimiter:
             while dq and dq[0] <= cutoff:
                 dq.popleft()
             if len(dq) >= self._max:
-                return False
+                retry_after = max(1, int(round((dq[0] + self._window) - now)))
+                return False, 0, retry_after
             dq.append(now)
+            remaining = max(0, self._max - len(dq))
             if len(self._hits) > 4096:
                 stale = [k for k, v in self._hits.items() if not v or v[-1] <= cutoff]
                 for k in stale:
                     del self._hits[k]
-            return True
+            return True, remaining, 0
+
+    def allow(self, key: str) -> bool:
+        allowed, _, _ = self.check_and_record(key)
+        return allowed
 
 
 class TelemetryStore:
@@ -372,7 +750,10 @@ class TelemetryStore:
                     SUM(CASE WHEN event_type = 'probe' THEN 1 ELSE 0 END) AS live_probes,
                     SUM(CASE WHEN event_type = 'badge' THEN 1 ELSE 0 END) AS badge_renders,
                     SUM(CASE WHEN event_type = 'ci_copy' THEN 1 ELSE 0 END) AS ci_copies,
-                    SUM(CASE WHEN event_type = 'badge_copy' THEN 1 ELSE 0 END) AS badge_copies
+                    SUM(CASE WHEN event_type = 'badge_copy' THEN 1 ELSE 0 END) AS badge_copies,
+                    SUM(CASE WHEN event_type = 'mcp_init' THEN 1 ELSE 0 END) AS mcp_inits,
+                    SUM(CASE WHEN event_type = 'mcp_list' THEN 1 ELSE 0 END) AS mcp_lists,
+                    SUM(CASE WHEN event_type = 'mcp_call' THEN 1 ELSE 0 END) AS mcp_calls
                 FROM events
                 """
             ).fetchone()
@@ -404,6 +785,9 @@ class TelemetryStore:
             "badge_renders": int(totals["badge_renders"] or 0),
             "ci_copies": int(totals["ci_copies"] or 0),
             "badge_copies": int(totals["badge_copies"] or 0),
+            "mcp_inits": int(totals["mcp_inits"] or 0),
+            "mcp_lists": int(totals["mcp_lists"] or 0),
+            "mcp_calls": int(totals["mcp_calls"] or 0),
             "alerts_registered": int(alerts_row["cnt"] or 0),
             "top_probed_hosts": [{"host": r["host"], "count": int(r["cnt"])} for r in top_hosts],
             "top_referrers": [{"referrer": r["referrer"], "count": int(r["cnt"])} for r in top_refs],
@@ -488,12 +872,16 @@ LLMS_TXT_BYTES = (
     "## Live Web Tools\n"
     "- [PQC-Radar Live Prober & Top-50 Leaderboard](https://pqc.r7ai.xyz): "
     "Wire-level TLS 1.3 ML-KEM & SSH KEXINIT auditor, SVG badges, regression alerts, and per-domain SSR reports at `https://pqc.r7ai.xyz/site/<host>`.\n"
+    "- [PQC-Radar Remote MCP Server](https://pqc.r7ai.xyz/api/mcp): "
+    "Zero-auth Streamable-HTTP MCP 2025-03-26 endpoint (`io.github.R7lab/pqc-radar`) exposing `audit_host_pqc_tls_ssh`, `get_top50_pqc_census`, and `evaluate_pqc_ci_policy`.\n"
     "- [AI Search Readiness & GEO/AEO Auditor](https://r7ai.xyz/geo): "
     "Instant /llms.txt, 10-bot AI crawler robots.txt, Schema.org JSON-LD & PQC TLS 1.3 domain audit.\n"
     "- [PM Arb Radar](https://r7ai.xyz/arb): "
     "Live Kalshi × Polymarket × Manifold cross-venue spread scanner & API.\n"
     "- [MRR Deals Radar](https://r7ai.xyz/mrr): "
     "Verified SaaS revenue & acquisition multiples radar powered by TrustMRR signals.\n"
+    "- [Korea Kimchi Premium & Perp Basis Radar](https://r7ai.xyz/kimchi): "
+    "Real-time Upbit/Bithumb/Coinone vs Binance/Bybit/Hyperliquid/OKX KRW spreads & Hana Bank FX from Seoul.\n"
     "- [Live Remote MCP Server](https://r7ai.xyz/mcp): "
     "Streamable-HTTP MCP endpoint published in the Official MCP Registry (`io.github.R7lab/r7lab-mcp-actors`).\n"
     "- [Full Machine-Readable Documentation (/llms-full.txt)](https://pqc.r7ai.xyz/llms-full.txt): "
@@ -512,7 +900,8 @@ LLMS_FULL_TXT_BYTES = (
     "> Complete machine-readable summary of PQC-Radar (https://pqc.r7ai.xyz), 50+ per-domain SSR audit reports "
     "(https://pqc.r7ai.xyz/site/<host>), Top-50 Post-Quantum TLS 1.3 census, RFC 8446 §4.2.8 empty-key_share "
     "HelloRetryRequest wire probing methodology, CLI & GitHub Action CI gate, GEO/AEO Auditor (https://r7ai.xyz/geo), "
-    "PM Arb Radar (https://r7ai.xyz/arb), MRR Deals Radar (https://r7ai.xyz/mrr), and Live MCP (https://r7ai.xyz/mcp).\n\n"
+    "PM Arb Radar (https://r7ai.xyz/arb), MRR Deals Radar (https://r7ai.xyz/mrr), "
+    "Kimchi Premium Radar (https://r7ai.xyz/kimchi), and Live MCP (https://r7ai.xyz/mcp).\n\n"
     "## 1. Top-50 Post-Quantum TLS 1.3 Wire Census (Dec 2026)\n"
     "- **Overall TLS 1.3 PQC Adoption**: 46 / 50 (92.0%) accept hybrid ML-KEM (`X25519MLKEM768`, `0x11ec`, RFC 10024).\n"
     "- **5-Group ML-KEM Matrix**:\n"
@@ -535,6 +924,7 @@ LLMS_FULL_TXT_BYTES = (
     "## 3. Programmatic SSR Host Reports (`/site/<host>`), Live API, CLI & GitHub Action CI Gate\n"
     "- **Per-Domain SSR Audit Report Pages**: `GET https://pqc.r7ai.xyz/site/<host>` — instant server-rendered 5-group ML-KEM matrix, leaf cert expiry, SSH `:22` KEX audit, SVG badge, and copyable CI YAML for every Top-50 domain (e.g. `https://pqc.r7ai.xyz/site/github.com`, `https://pqc.r7ai.xyz/site/binance.com`, `https://pqc.r7ai.xyz/site/microsoft.com`, `https://pqc.r7ai.xyz/site/stripe.com`, `https://pqc.r7ai.xyz/site/openai.com`) and any valid public hostname.\n"
     "- **Live Wire Probe API**: `GET https://pqc.r7ai.xyz/api/probe?host=<domain>` (SSRF-hardened, 10m cache, Top-50 pre-warmed)\n"
+    "- **Remote Streamable-HTTP MCP Server**: `https://pqc.r7ai.xyz/api/mcp` (`GET` discovery JSON, `POST` MCP 2025-03-26 JSON-RPC 2.0, Official MCP Registry `io.github.R7lab/pqc-radar`) exposing 3 tools: `audit_host_pqc_tls_ssh`, `get_top50_pqc_census`, and `evaluate_pqc_ci_policy`.\n"
     "- **Top-50 Census JSON**: `GET https://pqc.r7ai.xyz/api/census`\n"
     "- **Embeddable Live SVG Badge**: `GET https://pqc.r7ai.xyz/badge/<domain>.svg`\n"
     "- **Regression Alerts**: `POST https://pqc.r7ai.xyz/api/alerts` (`{\"host\": \"example.com\", \"contact\": \"sec@example.com\"}`)\n"
@@ -548,13 +938,14 @@ LLMS_FULL_TXT_BYTES = (
     "- **GEO/AEO & AI Search Readiness Auditor**: [https://r7ai.xyz/geo](https://r7ai.xyz/geo) (`GET https://r7ai.xyz/geo/api/audit?host=<domain>`, SVG badge `/geo/badge/<domain>.svg`). Scores `/llms.txt` (with soft-404 rejection), 10-bot `robots.txt` AI crawler policy, Schema.org JSON-LD, RAG text extractability, and ML-KEM TLS 1.3.\n"
     "- **PM Arb Radar**: [https://r7ai.xyz/arb](https://r7ai.xyz/arb) — Live cross-venue Kalshi × Polymarket × Manifold prediction market spread scanner.\n"
     "- **MRR Deals Radar**: [https://r7ai.xyz/mrr](https://r7ai.xyz/mrr) — Verified SaaS MRR & micro-acquisition deals radar powered by TrustMRR signals.\n"
+    "- **Korea Kimchi Premium & Perp Basis Radar**: [https://r7ai.xyz/kimchi](https://r7ai.xyz/kimchi) — Real-time Seoul 8-exchange KRW spread, funding rate, and Hana Bank USD/KRW FX scanner.\n"
     "- **Live Remote MCP Endpoint**: [https://r7ai.xyz/mcp](https://r7ai.xyz/mcp) (Official MCP Registry `io.github.R7lab/r7lab-mcp-actors`) and Apify MCP (`https://mcp.apify.com/?actors=r7lab/geo-aeo-llms-auditor`).\n"
     "- **Source & Apify Store**: [https://github.com/R7lab/pqc-radar](https://github.com/R7lab/pqc-radar) · [https://github.com/R7lab/r7lab-mcp-actors](https://github.com/R7lab/r7lab-mcp-actors) · [https://apify.com/r7lab](https://apify.com/r7lab)\n"
 ).encode("utf-8")
 
 
 def build_sitemap_xml(host_names: list[str], lastmod: str | None = None) -> bytes:
-    """Build dynamic XML sitemap covering 5 canonical R7Lab endpoints + all /site/<host> pages."""
+    """Build dynamic XML sitemap covering 6 canonical R7Lab endpoints + all /site/<host> pages."""
     lm_tag = f"<lastmod>{saxutils.escape(lastmod)}</lastmod>" if lastmod else ""
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -563,6 +954,7 @@ def build_sitemap_xml(host_names: list[str], lastmod: str | None = None) -> byte
         f"  <url><loc>https://r7ai.xyz/geo</loc>{lm_tag}<changefreq>daily</changefreq><priority>0.9</priority></url>",
         f"  <url><loc>https://r7ai.xyz/arb</loc>{lm_tag}<changefreq>hourly</changefreq><priority>0.8</priority></url>",
         f"  <url><loc>https://r7ai.xyz/mrr</loc>{lm_tag}<changefreq>daily</changefreq><priority>0.8</priority></url>",
+        f"  <url><loc>https://r7ai.xyz/kimchi</loc>{lm_tag}<changefreq>hourly</changefreq><priority>0.8</priority></url>",
         f"  <url><loc>https://r7ai.xyz/mcp</loc>{lm_tag}<changefreq>weekly</changefreq><priority>0.8</priority></url>",
     ]
     seen: set[str] = set()
@@ -1357,6 +1749,7 @@ def render_site_report_html(
         <a href="https://r7ai.xyz/geo">GEO/AEO</a>
         <a href="https://r7ai.xyz/arb">PM Arb</a>
         <a href="https://r7ai.xyz/mrr">MRR Deals</a>
+        <a href="https://r7ai.xyz/kimchi">Kimchi</a>
         <a href="https://r7ai.xyz/mcp">Live MCP</a>
         <a href="https://github.com/R7lab/pqc-radar" class="nav-star" target="_blank" rel="noopener">&#9733; GitHub</a>
       </nav>
@@ -1491,7 +1884,7 @@ def render_site_report_html(
 
     <footer>
       <span>PQC-Radar by R7Lab &middot; Pure Python 3.12 RFC 8446 &sect;4.2.8 Wire Prober</span>
-      <span><a href="/">Leaderboard</a> &middot; <a href="https://r7ai.xyz/geo">GEO/AEO</a> &middot; <a href="https://r7ai.xyz/arb">PM Arb</a> &middot; <a href="https://r7ai.xyz/mrr">MRR Deals</a> &middot; <a href="https://r7ai.xyz/mcp">Live MCP</a> &middot; <a href="https://github.com/R7lab/pqc-radar" target="_blank" rel="noopener">GitHub</a></span>
+      <span><a href="/">Leaderboard</a> &middot; <a href="https://r7ai.xyz/geo">GEO/AEO</a> &middot; <a href="https://r7ai.xyz/arb">PM Arb</a> &middot; <a href="https://r7ai.xyz/mrr">MRR Deals</a> &middot; <a href="https://r7ai.xyz/kimchi">Kimchi</a> &middot; <a href="https://r7ai.xyz/mcp">Live MCP</a> &middot; <a href="https://github.com/R7lab/pqc-radar" target="_blank" rel="noopener">GitHub</a></span>
     </footer>
   </div>
   <script>
@@ -1528,6 +1921,8 @@ def create_server(
     resolver: Callable[..., list[Any]] = socket.getaddrinfo,
     rate_limit_max_req: int = RATE_LIMIT_MAX_REQ,
     rate_limit_window_s: float = RATE_LIMIT_WINDOW_S,
+    mcp_rate_limit_max_req: int = MCP_RATE_LIMIT_MAX_REQ,
+    mcp_rate_limit_window_s: float = MCP_RATE_LIMIT_WINDOW_S,
 ) -> ThreadingHTTPServer:
     cache = TTLCache()
     limiter = RateLimiter(max_requests=rate_limit_max_req, window_seconds=rate_limit_window_s)
@@ -1536,6 +1931,9 @@ def create_server(
         max_requests=TELEMETRY_RATE_LIMIT_MAX_REQ,
         window_seconds=TELEMETRY_RATE_LIMIT_WINDOW_S,
     )
+    mcp_limiter = RateLimiter(max_requests=mcp_rate_limit_max_req, window_seconds=mcp_rate_limit_window_s)
+    mcp_sessions_lock = threading.Lock()
+    mcp_sessions: dict[str, float] = {}
     telemetry = TelemetryStore(telemetry_db)
     probe_sem = threading.Semaphore(MAX_CONCURRENT_PROBES)
     inflight_lock = threading.Lock()
@@ -1544,6 +1942,8 @@ def create_server(
     census_hosts: dict[str, dict[str, Any]] = {}
     census_hosts_ordered: list[str] = []
     census_changes: dict[str, dict[str, Any]] = {}
+    census_overall: dict[str, Any] = {}
+    census_pq_matrix_summary: dict[str, int] = {}
     census_captured_at: str | None = None
     census_baseline_date: str | None = None
     if census_path.exists():
@@ -1551,6 +1951,8 @@ def create_server(
             c_raw = json.loads(census_path.read_text(encoding="utf-8"))
             census_captured_at = c_raw.get("captured_at") or utc_iso()
             census_baseline_date = c_raw.get("baseline_date")
+            census_overall = dict(c_raw.get("overall") or {})
+            census_pq_matrix_summary = dict(c_raw.get("pq_matrix_summary") or {})
             for ch in c_raw.get("changes_since_baseline", []):
                 ch_host = str(ch.get("host") or "").strip().lower()
                 if ch_host:
@@ -1568,6 +1970,598 @@ def create_server(
 
     sitemap_lastmod = str(census_captured_at)[:10] if census_captured_at else utc_day()
     sitemap_xml_bytes = build_sitemap_xml(census_hosts_ordered, lastmod=sitemap_lastmod)
+    mcp_discovery_payload = build_mcp_discovery_payload(rate_limit_per_hour=mcp_rate_limit_max_req)
+
+    def _register_mcp_session() -> str:
+        sid = secrets.token_hex(16)
+        now = time.monotonic()
+        with mcp_sessions_lock:
+            mcp_sessions[sid] = now
+            if len(mcp_sessions) > MCP_MAX_SESSIONS:
+                oldest = sorted(mcp_sessions.items(), key=lambda kv: kv[1])[: len(mcp_sessions) // 4]
+                for k, _ in oldest:
+                    del mcp_sessions[k]
+        return sid
+
+    def _remove_mcp_session(sid: str) -> None:
+        if not sid:
+            return
+        with mcp_sessions_lock:
+            mcp_sessions.pop(sid, None)
+
+    def _probe_host_shared(
+        clean_host: str,
+        client_ip: str,
+        *,
+        force_fresh: bool = False,
+        bypass_probe_limiter: bool = False,
+    ) -> tuple[dict[str, Any], bool]:
+        if not force_fresh:
+            cached = cache.get(clean_host)
+            if cached is not None:
+                return cached, True
+
+        wait_event: threading.Event | None = None
+        own_event: threading.Event | None = None
+        with inflight_lock:
+            if not force_fresh:
+                cached = cache.get(clean_host)
+                if cached is not None:
+                    return cached, True
+            existing = inflight_events.get(clean_host)
+            if existing is not None:
+                wait_event = existing
+            else:
+                if not bypass_probe_limiter and not limiter.allow(client_ip):
+                    raise RuntimeError("RATE_LIMITED")
+                own_event = threading.Event()
+                inflight_events[clean_host] = own_event
+
+        if wait_event is not None:
+            wait_event.wait(timeout=15.0)
+            cached = cache.get(clean_host)
+            if cached is not None:
+                return cached, True
+            if not bypass_probe_limiter and not limiter.allow(client_ip):
+                raise RuntimeError("RATE_LIMITED")
+            with probe_sem:
+                res = prober(clean_host, 443, 22, 3.5)
+            res = dict(res)
+            res["probed_at"] = utc_iso()
+            cache.set(clean_host, res)
+            return res, False
+
+        assert own_event is not None
+        try:
+            with probe_sem:
+                res = prober(clean_host, 443, 22, 3.5)
+            res = dict(res)
+            res["probed_at"] = utc_iso()
+            cache.set(clean_host, res)
+            return res, False
+        finally:
+            with inflight_lock:
+                if inflight_events.get(clean_host) is own_event:
+                    del inflight_events[clean_host]
+                own_event.set()
+
+    def _exec_mcp_tool(
+        tool_name: str,
+        arguments: dict[str, Any],
+        client_ip: str,
+    ) -> tuple[dict[str, Any], str]:
+        """Execute one of the 3 PQC-Radar MCP tools. Returns (payload, telemetry_host_label)."""
+        if tool_name == "audit_host_pqc_tls_ssh":
+            raw_host = arguments.get("host")
+            if not isinstance(raw_host, str) or not raw_host.strip():
+                raise ValueError("`host` is required and must be a public domain name.")
+            check_ssh = _mcp_coerce_bool(arguments.get("check_ssh"), default=True, field="check_ssh")
+            clean_host = normalize_public_host(raw_host, resolver=resolver)
+            result, was_cached = _probe_host_shared(
+                clean_host,
+                client_ip,
+                force_fresh=False,
+                bypass_probe_limiter=True,
+            )
+            return (
+                _format_mcp_host_audit(clean_host, result, cached=was_cached, check_ssh=check_ssh),
+                clean_host,
+            )
+
+        if tool_name == "get_top50_pqc_census":
+            raw_filter = arguments.get("filter")
+            flt = "all" if raw_filter is None else str(raw_filter).strip().lower()
+            if flt not in MCP_CENSUS_FILTERS:
+                raise ValueError(
+                    f"`filter` must be one of: {', '.join(sorted(MCP_CENSUS_FILTERS))}."
+                )
+            raw_cat = arguments.get("category")
+            cat_filter = ""
+            if raw_cat is not None:
+                if not isinstance(raw_cat, str):
+                    raise ValueError("`category` must be a string.")
+                cat_filter = raw_cat.strip()
+                if len(cat_filter) > 80:
+                    raise ValueError("`category` must be <= 80 characters.")
+            cat_filter_low = cat_filter.lower()
+
+            ready_cnt = 0
+            holdout_cnt = 0
+            cnsa2_cnt = 0
+            pure_cnt = 0
+            inv_cnt = 0
+            categories_seen: list[str] = []
+            matched: list[dict[str, Any]] = []
+
+            for h in census_hosts_ordered:
+                row = census_hosts[h]
+                verdict = row.get("verdict") or {}
+                https = row.get("https") or {}
+                raw_probe = https.get("raw_pqc_probe") or {}
+                pq_groups = https.get("pq_groups") or {}
+                _, supported_groups = _extract_pq_matrix(row)
+                https_pqc = bool(verdict.get("https_pqc_ready"))
+                cnsa2 = "SecP384r1MLKEM1024" in supported_groups
+                pure = bool(pq_groups.get("MLKEM768") or pq_groups.get("MLKEM1024"))
+                inv = _is_protocol_inversion(row)
+                cat = str(row.get("category") or "")
+                if cat and cat not in categories_seen:
+                    categories_seen.append(cat)
+
+                if https_pqc:
+                    ready_cnt += 1
+                else:
+                    holdout_cnt += 1
+                if cnsa2:
+                    cnsa2_cnt += 1
+                if pure:
+                    pure_cnt += 1
+                if inv:
+                    inv_cnt += 1
+
+                if cat_filter_low and cat_filter_low not in cat.lower():
+                    continue
+                if flt == "ready" and not https_pqc:
+                    continue
+                if flt == "holdout" and https_pqc:
+                    continue
+                if flt == "cnsa2" and not cnsa2:
+                    continue
+                if flt == "pure_mlkem" and not pure:
+                    continue
+                if flt == "inversion" and not inv:
+                    continue
+
+                v_label, _, _ = site_verdict_meta(row)
+                matched.append(
+                    {
+                        "host": h,
+                        "category": cat,
+                        "verdict_label": v_label,
+                        "surface_verdict": verdict.get("surface_verdict"),
+                        "https_pqc_ready": https_pqc,
+                        "cnsa2_ready": cnsa2,
+                        "protocol": https.get("protocol"),
+                        "preferred_group": raw_probe.get("selected_group"),
+                        "preferred_group_id": raw_probe.get("selected_group_id"),
+                        "supported_pqc_groups": supported_groups,
+                        "ssh_reachable": bool(verdict.get("ssh_reachable")),
+                        "ssh_pqc_ready": bool(verdict.get("ssh_pqc_ready")),
+                        "protocol_inversion": inv,
+                        "inversion_note": verdict.get("inversion_note"),
+                        "cert_days_remaining": pqc_audit._extract_cert_days_remaining(https.get("leaf_cert")),
+                        "report_url": f"https://pqc.r7ai.xyz/site/{quote(h, safe='')}",
+                    }
+                )
+
+            total_hosts = len(census_hosts_ordered)
+            payload = {
+                "captured_at": census_captured_at,
+                "baseline_date": census_baseline_date,
+                "filter": flt,
+                "category": cat_filter or None,
+                "summary": {
+                    "total_hosts": total_hosts,
+                    "tls_pqc_ready": ready_cnt,
+                    "tls_pqc_rate": round(ready_cnt / total_hosts, 4) if total_hosts else 0.0,
+                    "holdouts": holdout_cnt,
+                    "cnsa2_0x11ed": cnsa2_cnt,
+                    "pure_mlkem": pure_cnt,
+                    "protocol_inversions": inv_cnt,
+                    "pq_matrix_summary": census_pq_matrix_summary,
+                    "overall": census_overall,
+                    "available_categories": categories_seen,
+                },
+                "matched_count": len(matched),
+                "domains": matched,
+            }
+            return payload, f"census:{flt}"
+
+        if tool_name == "evaluate_pqc_ci_policy":
+            raw_hosts = arguments.get("hosts")
+            if not isinstance(raw_hosts, list) or not raw_hosts:
+                raise ValueError("`hosts` must be a non-empty array of 1 to 10 public hostnames.")
+            if len(raw_hosts) > MCP_CI_MAX_HOSTS:
+                raise ValueError(f"`hosts` may contain at most {MCP_CI_MAX_HOSTS} hostnames per call.")
+
+            require_https_pqc = _mcp_coerce_bool(
+                arguments.get("require_https_pqc"), default=True, field="require_https_pqc"
+            )
+            require_cnsa2 = _mcp_coerce_bool(
+                arguments.get("require_cnsa2"), default=False, field="require_cnsa2"
+            )
+            fail_on_inversion = _mcp_coerce_bool(
+                arguments.get("fail_on_inversion"), default=True, field="fail_on_inversion"
+            )
+            min_cert_days = _mcp_coerce_int(
+                arguments.get("min_cert_days"),
+                default=14,
+                minimum=0,
+                maximum=3650,
+                field="min_cert_days",
+            )
+
+            clean_hosts: list[str] = []
+            seen: set[str] = set()
+            for item in raw_hosts:
+                if not isinstance(item, str) or not item.strip():
+                    raise ValueError("Every entry in `hosts` must be a non-empty hostname string.")
+                ch = normalize_public_host(item, resolver=resolver)
+                if ch not in seen:
+                    seen.add(ch)
+                    clean_hosts.append(ch)
+
+            def _audit_one(h: str) -> tuple[str, dict[str, Any], bool]:
+                try:
+                    res, was_cached = _probe_host_shared(
+                        h,
+                        client_ip,
+                        force_fresh=False,
+                        bypass_probe_limiter=True,
+                    )
+                    return h, res, was_cached
+                except Exception as exc:  # noqa: BLE001
+                    return (
+                        h,
+                        {
+                            "host": h,
+                            "verdict": {
+                                "surface_verdict": "PROBE_ERROR",
+                                "https_pqc_ready": False,
+                                "ssh_reachable": False,
+                                "ssh_pqc_ready": False,
+                                "inversion_note": None,
+                            },
+                            "https": {"error": f"{type(exc).__name__}: {exc}"},
+                            "ssh": {"reachable": False},
+                        },
+                        False,
+                    )
+
+            max_workers = max(1, min(5, len(clean_hosts)))
+            results_map: dict[str, tuple[dict[str, Any], bool]] = {}
+            with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+                for h_name, res, was_cached in pool.map(_audit_one, clean_hosts):
+                    results_map[h_name] = (res, was_cached)
+
+            host_rows: list[dict[str, Any]] = []
+            all_failures: list[str] = []
+            passed_hosts = 0
+
+            for h in clean_hosts:
+                res, was_cached = results_map[h]
+                verdict = res.get("verdict") or {}
+                https = res.get("https") or {}
+                raw_probe = https.get("raw_pqc_probe") or {}
+                _, supported_groups = _extract_pq_matrix(res)
+                https_pqc = bool(verdict.get("https_pqc_ready") or https.get("server_supports_pqc_hybrid"))
+                cnsa2_ready = "SecP384r1MLKEM1024" in supported_groups
+                inversion = _is_protocol_inversion(res)
+                cert_days = pqc_audit._extract_cert_days_remaining(https.get("leaf_cert"))
+                v_label, _, _ = site_verdict_meta(res)
+
+                host_failures: list[str] = []
+                if https.get("error"):
+                    host_failures.append(f"{h}: TLS probe error ({https['error']})")
+                else:
+                    posture = https.get("posture") or ("PQC_HYBRID_READY" if https_pqc else "CLASSICAL_ONLY")
+                    if require_https_pqc and not https_pqc:
+                        host_failures.append(f"{h}: HTTPS lacks hybrid PQC key exchange (posture={posture})")
+                    if require_cnsa2 and not cnsa2_ready:
+                        host_failures.append(f"{h}: HTTPS lacks CNSA 2.0 SecP384r1MLKEM1024 (0x11ed)")
+                    if fail_on_inversion and inversion:
+                        note = verdict.get("inversion_note") or "SSH and HTTPS PQC postures diverge"
+                        host_failures.append(f"{h}: PROTOCOL_INVERSION ({note})")
+                    if min_cert_days > 0 and isinstance(cert_days, (int, float)) and cert_days < min_cert_days:
+                        host_failures.append(f"{h}: leaf certificate expires in {cert_days}d (< {min_cert_days}d)")
+
+                host_passed = len(host_failures) == 0
+                if host_passed:
+                    passed_hosts += 1
+                all_failures.extend(host_failures)
+
+                host_rows.append(
+                    {
+                        "host": h,
+                        "passed": host_passed,
+                        "cached": was_cached,
+                        "verdict_label": v_label,
+                        "surface_verdict": verdict.get("surface_verdict"),
+                        "https_pqc_ready": https_pqc,
+                        "cnsa2_ready": cnsa2_ready,
+                        "preferred_group": raw_probe.get("selected_group"),
+                        "supported_pqc_groups": supported_groups,
+                        "ssh_reachable": bool(verdict.get("ssh_reachable")),
+                        "ssh_pqc_ready": bool(verdict.get("ssh_pqc_ready")),
+                        "protocol_inversion": inversion,
+                        "cert_days_remaining": cert_days,
+                        "failures": host_failures,
+                        "report_url": f"https://pqc.r7ai.xyz/site/{quote(h, safe='')}",
+                    }
+                )
+
+            ci_yaml = _build_mcp_ci_workflow_yaml(
+                clean_hosts,
+                require_https_pqc=require_https_pqc,
+                require_cnsa2=require_cnsa2,
+                fail_on_inversion=fail_on_inversion,
+                min_cert_days=min_cert_days,
+            )
+            payload = {
+                "passed": len(all_failures) == 0,
+                "policy": {
+                    "require_https_pqc": require_https_pqc,
+                    "require_cnsa2": require_cnsa2,
+                    "fail_on_inversion": fail_on_inversion,
+                    "min_cert_days": min_cert_days,
+                },
+                "summary": {
+                    "total_hosts": len(clean_hosts),
+                    "passed_hosts": passed_hosts,
+                    "failed_hosts": len(clean_hosts) - passed_hosts,
+                },
+                "hosts": host_rows,
+                "failures": all_failures,
+                "github_action_yaml": ci_yaml,
+            }
+            return payload, f"ci_policy:{clean_hosts[0]}"
+
+        raise KeyError(f"Unknown tool: {tool_name}")
+
+    def _handle_mcp_rpc_message(
+        msg: Any,
+        client_ip: str,
+        incoming_sid: str,
+        referer: str | None,
+    ) -> tuple[int, dict[str, Any] | None, dict[str, str]]:
+        extra_headers: dict[str, str] = {}
+        if incoming_sid:
+            extra_headers["Mcp-Session-Id"] = incoming_sid
+
+        if not isinstance(msg, dict):
+            return (
+                int(HTTPStatus.BAD_REQUEST),
+                _mcp_jsonrpc_error(None, -32600, "Invalid Request: expected JSON object."),
+                extra_headers,
+            )
+
+        req_id = msg.get("id")
+        has_id = "id" in msg and req_id is not None
+        if msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
+            return (
+                int(HTTPStatus.BAD_REQUEST),
+                _mcp_jsonrpc_error(
+                    req_id if has_id else None,
+                    -32600,
+                    "Invalid Request: missing jsonrpc='2.0' or method.",
+                ),
+                extra_headers,
+            )
+
+        method = msg["method"].strip()
+        params = msg.get("params")
+        if params is None:
+            params = {}
+        if not isinstance(params, dict):
+            return (
+                int(HTTPStatus.OK),
+                _mcp_jsonrpc_error(
+                    req_id if has_id else None,
+                    -32602,
+                    "Invalid params: expected JSON object.",
+                ),
+                extra_headers,
+            )
+
+        if method == "notifications/initialized" or (method.startswith("notifications/") and not has_id):
+            return int(HTTPStatus.ACCEPTED), None, extra_headers
+
+        if method == "initialize":
+            sid = _register_mcp_session()
+            extra_headers["Mcp-Session-Id"] = sid
+            telemetry.record(client_ip, "mcp_init", host="pqc-radar", referrer=referer)
+            return (
+                int(HTTPStatus.OK),
+                _mcp_jsonrpc_result(
+                    req_id,
+                    {
+                        "protocolVersion": MCP_PROTOCOL_VERSION,
+                        "capabilities": {"tools": {"listChanged": False}},
+                        "serverInfo": {
+                            "name": MCP_SERVER_NAME,
+                            "version": MCP_SERVER_VERSION,
+                        },
+                        "instructions": (
+                            "PQC-Radar Remote MCP Server: RFC 8446 §4.2.8 empty-key_share ML-KEM "
+                            "TLS 1.3 & SSH wire auditing, Top-50 PQC census queries, and CI policy "
+                            "evaluation. Tools: audit_host_pqc_tls_ssh, get_top50_pqc_census, "
+                            "evaluate_pqc_ci_policy. Web dashboard: https://pqc.r7ai.xyz | "
+                            "Repo: https://github.com/R7lab/pqc-radar"
+                        ),
+                    },
+                ),
+                extra_headers,
+            )
+
+        if method == "ping":
+            return int(HTTPStatus.OK), _mcp_jsonrpc_result(req_id, {}), extra_headers
+
+        if method == "tools/list":
+            telemetry.record(client_ip, "mcp_list", host="pqc-radar", referrer=referer)
+            return (
+                int(HTTPStatus.OK),
+                _mcp_jsonrpc_result(req_id, {"tools": MCP_TOOL_DEFINITIONS}),
+                extra_headers,
+            )
+
+        if method == "tools/call":
+            tool_name = params.get("name")
+            arguments = params.get("arguments")
+            if not isinstance(tool_name, str) or not tool_name.strip():
+                return (
+                    int(HTTPStatus.OK),
+                    _mcp_jsonrpc_error(req_id, -32602, "Invalid params: `name` must be a non-empty string."),
+                    extra_headers,
+                )
+            tool_name = tool_name.strip()
+            if tool_name not in MCP_TOOL_NAMES:
+                return (
+                    int(HTTPStatus.OK),
+                    _mcp_jsonrpc_error(req_id, -32602, f"Unknown tool: {tool_name!r}"),
+                    extra_headers,
+                )
+            if arguments is None:
+                arguments = {}
+            if not isinstance(arguments, dict):
+                return (
+                    int(HTTPStatus.OK),
+                    _mcp_jsonrpc_error(req_id, -32602, "Invalid params: `arguments` must be a JSON object."),
+                    extra_headers,
+                )
+
+            allowed, remaining, retry_after = mcp_limiter.check_and_record(client_ip)
+            if not allowed:
+                telemetry.record(client_ip, "mcp_call", host=f"{tool_name}:rate_limited", referrer=referer)
+                limit_payload = {
+                    "error": "rate_limit_exceeded",
+                    "tool": tool_name,
+                    "message": (
+                        f"PQC-Radar MCP rate limit reached ({mcp_rate_limit_max_req} tool calls/hour per IP). "
+                        f"Retry in ~{retry_after}s, or self-host via https://github.com/R7lab/pqc-radar."
+                    ),
+                    "limit_per_hour": mcp_rate_limit_max_req,
+                    "retry_after_seconds": retry_after,
+                }
+                extra_headers["Retry-After"] = str(retry_after)
+                return (
+                    int(HTTPStatus.OK),
+                    _mcp_jsonrpc_result(
+                        req_id,
+                        {
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": json.dumps(limit_payload, ensure_ascii=False, indent=2),
+                                }
+                            ],
+                            "isError": True,
+                            "_meta": {
+                                "rate_limited": True,
+                                "retry_after_seconds": retry_after,
+                            },
+                        },
+                    ),
+                    extra_headers,
+                )
+
+            t0 = time.monotonic()
+            try:
+                data, host_label = _exec_mcp_tool(tool_name, arguments, client_ip)
+            except ValueError as exc:
+                telemetry.record(client_ip, "mcp_call", host=f"{tool_name}:invalid", referrer=referer)
+                err_payload = {
+                    "error": "invalid_arguments",
+                    "tool": tool_name,
+                    "message": str(exc),
+                }
+                return (
+                    int(HTTPStatus.OK),
+                    _mcp_jsonrpc_result(
+                        req_id,
+                        {
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": json.dumps(err_payload, ensure_ascii=False, indent=2),
+                                }
+                            ],
+                            "isError": True,
+                        },
+                    ),
+                    extra_headers,
+                )
+            except Exception as exc:  # noqa: BLE001
+                telemetry.record(client_ip, "mcp_call", host=f"{tool_name}:error", referrer=referer)
+                err_payload = {
+                    "error": "tool_execution_error",
+                    "tool": tool_name,
+                    "message": f"{type(exc).__name__}: {exc}",
+                }
+                return (
+                    int(HTTPStatus.OK),
+                    _mcp_jsonrpc_result(
+                        req_id,
+                        {
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": json.dumps(err_payload, ensure_ascii=False, indent=2),
+                                }
+                            ],
+                            "isError": True,
+                        },
+                    ),
+                    extra_headers,
+                )
+
+            elapsed_ms = int(round((time.monotonic() - t0) * 1000))
+            telemetry.record(client_ip, "mcp_call", host=host_label, referrer=referer)
+            meta_footer = {
+                "server": f"{MCP_SERVER_NAME}/{MCP_SERVER_VERSION}",
+                "tool": tool_name,
+                "elapsed_ms": elapsed_ms,
+                "remaining_calls_this_hour": remaining,
+                "web_ui": "https://pqc.r7ai.xyz",
+                "github": "https://github.com/R7lab/pqc-radar",
+            }
+            envelope = {
+                "tool": tool_name,
+                "data": data,
+                "_meta": meta_footer,
+            }
+            return (
+                int(HTTPStatus.OK),
+                _mcp_jsonrpc_result(
+                    req_id,
+                    {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": json.dumps(envelope, ensure_ascii=False, indent=2),
+                            }
+                        ],
+                        "isError": False,
+                        "_meta": meta_footer,
+                    },
+                ),
+                extra_headers,
+            )
+
+        return (
+            int(HTTPStatus.OK),
+            _mcp_jsonrpc_error(req_id if has_id else None, -32601, f"Method not found: {method}"),
+            extra_headers,
+        )
 
     class PqcRadarHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
@@ -1608,17 +2602,83 @@ def create_server(
             if not getattr(self, "_is_head", False):
                 self.wfile.write(body)
 
-        def _send_json(self, status: int, payload: Any, cache_control: str = "no-store") -> None:
+        def _send_json(
+            self,
+            status: int,
+            payload: Any,
+            cache_control: str = "no-store",
+            extra_headers: dict[str, str] | None = None,
+        ) -> None:
+            headers = {"Cache-Control": cache_control}
+            if extra_headers:
+                headers.update(extra_headers)
             body = (json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8")
             self._send_bytes(
                 status,
                 body,
                 "application/json; charset=utf-8",
-                extra_headers={"Cache-Control": cache_control},
+                extra_headers=headers,
             )
 
+        def _mcp_cors_headers(self, extra: dict[str, str] | None = None) -> dict[str, str]:
+            headers = {
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+                "Access-Control-Allow-Headers": "Content-Type, Authorization, Mcp-Session-Id, Accept",
+                "Access-Control-Expose-Headers": "Mcp-Session-Id",
+            }
+            if extra:
+                headers.update(extra)
+            return headers
+
+        def _send_mcp_bytes(
+            self,
+            status: int,
+            body: bytes,
+            content_type: str,
+            extra_headers: dict[str, str] | None = None,
+        ) -> None:
+            self._send_bytes(
+                status,
+                body,
+                content_type,
+                cors=False,
+                extra_headers=self._mcp_cors_headers(extra_headers),
+            )
+
+        def _send_mcp_json(
+            self,
+            status: int,
+            payload: Any,
+            cache_control: str = "no-store",
+            extra_headers: dict[str, str] | None = None,
+        ) -> None:
+            headers = {"Cache-Control": cache_control}
+            if extra_headers:
+                headers.update(extra_headers)
+            body = (json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8")
+            self._send_mcp_bytes(status, body, "application/json; charset=utf-8", extra_headers=headers)
+
         def do_OPTIONS(self) -> None:  # noqa: N802
+            path = urlparse(self.path).path
+            if path in ("/api/mcp", "/api/mcp/"):
+                self._send_mcp_bytes(
+                    HTTPStatus.NO_CONTENT,
+                    b"",
+                    "text/plain",
+                    extra_headers={"Access-Control-Max-Age": "86400"},
+                )
+                return
             self._send_bytes(HTTPStatus.NO_CONTENT, b"", "text/plain")
+
+        def do_DELETE(self) -> None:  # noqa: N802
+            path = urlparse(self.path).path
+            if path in ("/api/mcp", "/api/mcp/"):
+                sid = self.headers.get("Mcp-Session-Id", "").strip()
+                _remove_mcp_session(sid)
+                self._send_mcp_bytes(HTTPStatus.NO_CONTENT, b"", "text/plain")
+                return
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
         def do_HEAD(self) -> None:  # noqa: N802
             self._is_head = True
@@ -1627,7 +2687,7 @@ def create_server(
             finally:
                 self._is_head = False
 
-        def _read_json_body(self, max_bytes: int = MAX_JSON_BODY_BYTES) -> dict[str, Any]:
+        def _read_json_any(self, max_bytes: int = MCP_MAX_JSON_BODY_BYTES) -> Any:
             raw_len = self.headers.get("Content-Length")
             if raw_len is None:
                 raise ValueError("Content-Length header is required.")
@@ -1639,9 +2699,12 @@ def create_server(
                 raise ValueError(f"Request body must be between 1 and {max_bytes} bytes.")
             raw = self.rfile.read(length)
             try:
-                data = json.loads(raw.decode("utf-8"))
+                return json.loads(raw.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError) as exc:
                 raise ValueError("Invalid JSON request body.") from exc
+
+        def _read_json_body(self, max_bytes: int = MAX_JSON_BODY_BYTES) -> dict[str, Any]:
+            data = self._read_json_any(max_bytes=max_bytes)
             if not isinstance(data, dict):
                 raise ValueError("JSON body must be an object.")
             return data
@@ -1651,6 +2714,70 @@ def create_server(
             path = parsed.path
             client_ip = self._client_ip()
             referer = self.headers.get("Referer")
+
+            if path in ("/api/mcp", "/api/mcp/"):
+                incoming_sid = self.headers.get("Mcp-Session-Id", "").strip()
+                try:
+                    payload = self._read_json_any(max_bytes=MCP_MAX_JSON_BODY_BYTES)
+                except ValueError as exc:
+                    self._send_mcp_json(
+                        HTTPStatus.BAD_REQUEST,
+                        _mcp_jsonrpc_error(None, -32700, f"Parse error: {exc}"),
+                    )
+                    return
+
+                if isinstance(payload, list):
+                    if not payload:
+                        self._send_mcp_json(
+                            HTTPStatus.BAD_REQUEST,
+                            _mcp_jsonrpc_error(None, -32600, "Invalid Request: empty batch."),
+                        )
+                        return
+                    if len(payload) > MCP_MAX_BATCH_SIZE:
+                        self._send_mcp_json(
+                            HTTPStatus.BAD_REQUEST,
+                            _mcp_jsonrpc_error(
+                                None,
+                                -32600,
+                                f"Invalid Request: batch exceeds {MCP_MAX_BATCH_SIZE} messages.",
+                            ),
+                        )
+                        return
+
+                    responses: list[dict[str, Any]] = []
+                    merged_headers: dict[str, str] = {}
+                    for item in payload:
+                        status, resp_obj, hdrs = _handle_mcp_rpc_message(
+                            item, client_ip, incoming_sid, referer
+                        )
+                        merged_headers.update(hdrs)
+                        if resp_obj is not None:
+                            responses.append(resp_obj)
+
+                    if not responses:
+                        self._send_mcp_bytes(
+                            HTTPStatus.ACCEPTED,
+                            b"",
+                            "application/json; charset=utf-8",
+                            extra_headers=merged_headers,
+                        )
+                        return
+                    self._send_mcp_json(HTTPStatus.OK, responses, extra_headers=merged_headers)
+                    return
+
+                status, resp_obj, extra_headers = _handle_mcp_rpc_message(
+                    payload, client_ip, incoming_sid, referer
+                )
+                if resp_obj is None:
+                    self._send_mcp_bytes(
+                        status,
+                        b"",
+                        "application/json; charset=utf-8",
+                        extra_headers=extra_headers,
+                    )
+                    return
+                self._send_mcp_json(status, resp_obj, extra_headers=extra_headers)
+                return
 
             if path == "/api/alerts":
                 if not alert_limiter.allow(client_ip):
@@ -1714,54 +2841,12 @@ def create_server(
             client_ip: str,
             force_fresh: bool = False,
         ) -> tuple[dict[str, Any], bool]:
-            if not force_fresh:
-                cached = cache.get(clean_host)
-                if cached is not None:
-                    return cached, True
-
-            wait_event: threading.Event | None = None
-            own_event: threading.Event | None = None
-            with inflight_lock:
-                if not force_fresh:
-                    cached = cache.get(clean_host)
-                    if cached is not None:
-                        return cached, True
-                existing = inflight_events.get(clean_host)
-                if existing is not None:
-                    wait_event = existing
-                else:
-                    if not limiter.allow(client_ip):
-                        raise RuntimeError("RATE_LIMITED")
-                    own_event = threading.Event()
-                    inflight_events[clean_host] = own_event
-
-            if wait_event is not None:
-                wait_event.wait(timeout=15.0)
-                cached = cache.get(clean_host)
-                if cached is not None:
-                    return cached, True
-                if not limiter.allow(client_ip):
-                    raise RuntimeError("RATE_LIMITED")
-                with probe_sem:
-                    res = prober(clean_host, 443, 22, 3.5)
-                res = dict(res)
-                res["probed_at"] = utc_iso()
-                cache.set(clean_host, res)
-                return res, False
-
-            assert own_event is not None
-            try:
-                with probe_sem:
-                    res = prober(clean_host, 443, 22, 3.5)
-                res = dict(res)
-                res["probed_at"] = utc_iso()
-                cache.set(clean_host, res)
-                return res, False
-            finally:
-                with inflight_lock:
-                    if inflight_events.get(clean_host) is own_event:
-                        del inflight_events[clean_host]
-                    own_event.set()
+            return _probe_host_shared(
+                clean_host,
+                client_ip,
+                force_fresh=force_fresh,
+                bypass_probe_limiter=False,
+            )
 
         def do_GET(self) -> None:  # noqa: N802
             parsed = urlparse(self.path)
@@ -1951,6 +3036,28 @@ def create_server(
                     card_path.read_bytes(),
                     "image/svg+xml; charset=utf-8",
                     extra_headers={"Cache-Control": "public, max-age=3600"},
+                )
+                return
+
+            if path in ("/api/mcp", "/api/mcp/"):
+                accept = (self.headers.get("Accept") or "").lower()
+                if (
+                    "text/event-stream" in accept
+                    and "application/json" not in accept
+                    and "text/html" not in accept
+                    and "*/*" not in accept
+                ):
+                    self._send_mcp_bytes(
+                        HTTPStatus.METHOD_NOT_ALLOWED,
+                        b"",
+                        "text/plain",
+                        extra_headers={"Allow": "GET, POST, DELETE, OPTIONS"},
+                    )
+                    return
+                self._send_mcp_json(
+                    HTTPStatus.OK,
+                    mcp_discovery_payload,
+                    cache_control="public, max-age=120",
                 )
                 return
 

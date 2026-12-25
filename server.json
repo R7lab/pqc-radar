@@ -1,0 +1,46 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.R7lab/pqc-radar",
+  "title": "PQC-Radar: Post-Quantum TLS 1.3 & SSH Wire Auditor",
+  "description": "Audit ML-KEM Post-Quantum TLS 1.3, SSH KEXINIT, Top-50 census & CI policies via RFC 8446 probing.",
+  "version": "1.0.0",
+  "websiteUrl": "https://pqc.r7ai.xyz",
+  "repository": {
+    "url": "https://github.com/R7lab/pqc-radar",
+    "source": "github",
+    "id": "1509926881"
+  },
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/R7lab/r7lab-mcp-actors/main/assets/r7lab-logo.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://pqc.r7ai.xyz/api/mcp"
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "freeTier": "30 tool calls/hr without signup or API key via https://pqc.r7ai.xyz/api/mcp",
+      "categories": [
+        "post-quantum-cryptography",
+        "tls-security",
+        "ml-kem",
+        "ssh-security",
+        "ci-cd-gate",
+        "cybersecurity"
+      ],
+      "tools": [
+        "audit_host_pqc_tls_ssh: RFC 8446 §4.2.8 5-group ML-KEM TLS 1.3 matrix (0x11ec, 0x11eb, 0x11ed, 0x0201, 0x0202), leaf cert expiry, SSH :22 KEXINIT & protocol-inversion detection",
+        "get_top50_pqc_census: Query live Top-50 Post-Quantum TLS 1.3 wire census with ready, holdout, CNSA 2.0 (0x11ed), pure ML-KEM & protocol-inversion filters",
+        "evaluate_pqc_ci_policy: Concurrently audit 1-10 hosts against ML-KEM / CNSA 2.0 / inversion / cert-expiry gates and generate R7lab/pqc-radar@v1 GitHub Action YAML"
+      ]
+    }
+  }
+}

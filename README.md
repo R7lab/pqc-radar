@@ -40,6 +40,28 @@ Keep your production domains from silently regressing back to classical TLS 1.3 
 
 Supports optional `require-cnsa2: "true"` (NSA CNSA 2.0 `0x11ed`), `check-ssh: "true"`, and static repo scanning (`scan-path` + `max-hndl`), and writes a Markdown summary table straight to `$GITHUB_STEP_SUMMARY`.
 
+## Connect via MCP (Claude Desktop / Cursor)
+
+PQC-Radar ships a native, zero-auth **Streamable-HTTP MCP (`2025-03-26`)** server at **`https://pqc.r7ai.xyz/api/mcp`** (Official MCP Registry: `io.github.R7lab/pqc-radar`).
+
+Add it to Claude Desktop (`claude_desktop_config.json`) or Cursor (`~/.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "pqc-radar": {
+      "url": "https://pqc.r7ai.xyz/api/mcp",
+      "transport": "streamable-http"
+    }
+  }
+}
+```
+
+Available MCP tools (30 free tool calls/hour per IP, zero API key required):
+- **`audit_host_pqc_tls_ssh`**: Full RFC 8446 §4.2.8 5-group ML-KEM TLS 1.3 matrix (`0x11ec`, `0x11eb`, `0x11ed`, `0x0201`, `0x0202`), leaf cert key/expiry, SSH `:22` KEXINIT, protocol-inversion detection & `/site/<host>` report URL.
+- **`get_top50_pqc_census`**: Query the live Top-50 census filtered by `all`, `ready`, `holdout`, `cnsa2`, `pure_mlkem`, or `inversion` plus optional `category`.
+- **`evaluate_pqc_ci_policy`**: Concurrently audit 1–10 public hostnames against ML-KEM, CNSA 2.0, protocol-inversion, and certificate-expiry policies, returning a pass/fail gate verdict and copy-paste `R7lab/pqc-radar@v1` GitHub Action YAML.
+
 ## 5-Group Post-Quantum TLS 1.3 Matrix (Top 50, `2026-12-24`)
 
 | TLS 1.3 Group | Codepoint | Supported | Notable Findings |
