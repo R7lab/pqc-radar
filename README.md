@@ -6,8 +6,7 @@
 
 **92.0% (46/50) of the Top 50 tech, AI, crypto, and finance sites already accept post-quantum TLS 1.3 (`X25519MLKEM768`, RFC 10024) — yet only `1/50` (`binance.com`) accepts NSA CNSA 2.0 `SecP384r1MLKEM1024`. Four zero-PQC holdouts remain, including `github.com` on HTTPS (while its SSH `:22` is already PQC).**
 
-- **Live Leaderboard & Domain Prober**: [https://r7lab.github.io/pqc-radar/](https://r7lab.github.io/pqc-radar/)
-- **Direct API / Server**: `https://pqc.r7ai.xyz` (also served at `http://203.236.144.229/`)
+- **Live Leaderboard & Domain Prober**: [https://pqc.r7ai.xyz](https://pqc.r7ai.xyz) *(GitHub Pages mirror: [r7lab.github.io/pqc-radar](https://r7lab.github.io/pqc-radar/))*
 - **Zero Dependencies**: pure Python 3.12 stdlib RFC 8446 §4.2.8 empty-`key_share` TLS 1.3 `HelloRetryRequest` 5-group prober + SSH-2 `KEXINIT` wire prober.
 - **Honest Limits**: Measures public TLS 1.3 key-exchange groups, leaf certificate algorithm, and SSH `:22` `KEXINIT` only; internal endpoints, private repos, and future WebPKI post-quantum certificates/signatures are outside what an external wire scan can observe.
 
@@ -94,4 +93,5 @@ MIT — © 2026 R7lab
 
 - **Empirical Write-Up**: [RFC 8446 §4.2.8 Empty-`key_share` 5-Group ML-KEM Wire Census (`2026-12-25`)](docs/wire-census-2026-12.md)
 - **AI Search Readiness (`GEO/AEO`, `/llms.txt`) + PQC TLS Live Auditor**: [https://r7ai.xyz/geo](https://r7ai.xyz/geo)
+- **Live Prediction Markets Arb Radar (`Kalshi × Polymarket × Manifold`)**: [https://r7ai.xyz/arb](https://r7ai.xyz/arb)
 - **R7Lab 256MB Apify MCP Tools**: [R7lab/r7lab-mcp-actors](https://github.com/R7lab/r7lab-mcp-actors)

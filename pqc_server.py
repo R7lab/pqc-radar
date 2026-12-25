@@ -52,7 +52,9 @@ IP_LITERAL_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
 BADGE_PATH_RE = re.compile(r"^/badge/([^/]+)\.svg$")
 
 CACHE_TTL_SECONDS = 600.0
+PREWARM_TTL_SECONDS = 1800.0
 CACHE_MAX_ITEMS = 2048
+MAX_CONCURRENT_PROBES = 12
 RATE_LIMIT_MAX_REQ = 30
 RATE_LIMIT_WINDOW_S = 60.0
 ALERT_RATE_LIMIT_MAX_REQ = 15
@@ -197,10 +199,11 @@ class TTLCache:
             self._data.move_to_end(key)
             return val
 
-    def set(self, key: str, value: dict[str, Any]) -> None:
+    def set(self, key: str, value: dict[str, Any], ttl_seconds: float | None = None) -> None:
         now = time.monotonic()
+        ttl = self._ttl if ttl_seconds is None else ttl_seconds
         with self._lock:
-            self._data[key] = (now + self._ttl, value)
+            self._data[key] = (now + ttl, value)
             self._data.move_to_end(key)
             while len(self._data) > self._max_items:
                 self._data.popitem(last=False)
@@ -361,17 +364,33 @@ class TelemetryStore:
 def badge_label_and_color(result: dict[str, Any]) -> tuple[str, str]:
     """Map an audit_host_surface verdict dict to (status_text, hex_color)."""
     verdict = result.get("verdict") or {}
-    https_ok = "error" not in (result.get("https") or {})
+    https = result.get("https") or {}
+    raw_probe = https.get("raw_pqc_probe") or {}
+    pq_groups = https.get("pq_groups") or {}
+    https_ok = not bool(https.get("error"))
     https_pqc = bool(verdict.get("https_pqc_ready"))
     ssh_pqc = bool(verdict.get("ssh_pqc_ready"))
     sv = str(verdict.get("surface_verdict") or "")
+    proto = str(https.get("protocol") or "")
+    posture = str(https.get("posture") or "")
+    selected_group = str(raw_probe.get("selected_group") or "").strip()
 
     if https_pqc:
+        if pq_groups.get("SecP384r1MLKEM1024") or selected_group == "SecP384r1MLKEM1024":
+            return ("CNSA 2.0 0x11ed", "#059669")
+        if selected_group and selected_group != "X25519MLKEM768":
+            return (f"{selected_group} READY", "#10b981")
         return ("X25519MLKEM768 READY", "#10b981")
     if sv == "PROTOCOL_INVERSION" or (ssh_pqc and not https_pqc):
         return ("SSH PQC / HTTPS CLASSICAL", "#f59e0b")
     if not https_ok:
         return ("UNREACHABLE", "#64748b")
+    if proto == "TLSv1.2" or posture == "TLS12_LEGACY_ONLY":
+        return ("TLS 1.2 ONLY", "#ef4444")
+    if selected_group and selected_group != "X25519":
+        return (f"CLASSICAL {selected_group}", "#ef4444")
+    if proto == "TLSv1.3" and not selected_group:
+        return ("CLASSICAL TLS 1.3", "#ef4444")
     return ("CLASSICAL X25519", "#ef4444")
 
 
@@ -407,6 +426,88 @@ def render_svg_badge(host: str, result: dict[str, Any]) -> str:
     )
 
 
+class ReusableThreadingHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+LLMS_TXT_BYTES = (
+    "# R7Lab — Post-Quantum TLS 1.3, AI Search Readiness & Prediction Market Infra\n\n"
+    "> Live RFC 8446 §4.2.8 5-group Post-Quantum TLS 1.3 (ML-KEM / RFC 10024) wire prober, "
+    "AI Search Readiness (GEO/AEO + /llms.txt) auditor, live prediction market arbitrage radar, "
+    "and 256MB pure-HTTP Apify MCP tools.\n\n"
+    "## Live Web Tools\n"
+    "- [PQC-Radar Live Prober & Top-50 Leaderboard](https://pqc.r7ai.xyz): "
+    "Wire-level TLS 1.3 ML-KEM & SSH KEXINIT auditor, SVG badges, and regression alerts.\n"
+    "- [AI Search Readiness & GEO/AEO Auditor](https://r7ai.xyz/geo): "
+    "Instant /llms.txt, 10-bot AI crawler robots.txt, Schema.org JSON-LD & PQC TLS 1.3 domain audit.\n"
+    "- [PM Arb Radar](https://r7ai.xyz/arb): "
+    "Live Kalshi × Polymarket × Manifold cross-venue spread scanner & API.\n"
+    "- [Full Machine-Readable Documentation (/llms-full.txt)](https://pqc.r7ai.xyz/llms-full.txt): "
+    "Complete Top-50 census data, RFC 8446 HRR methodology, CLI/GitHub Action usage, and MCP endpoints.\n\n"
+    "## Open Source & MCP Ecosystem\n"
+    "- [R7lab/pqc-radar](https://github.com/R7lab/pqc-radar): "
+    "Zero-dependency Python 3.12 CLI and GitHub Action (`R7lab/pqc-radar@v1`).\n"
+    "- [R7lab/r7lab-mcp-actors](https://github.com/R7lab/r7lab-mcp-actors): "
+    "Claude Desktop / Cursor MCP configs and Python SDK examples for 5 ultra-lightweight 256MB Apify Actors.\n"
+    "- [R7Lab on Apify Store](https://apify.com/r7lab): "
+    "GEO/AEO Auditor, Kalshi+Polymarket Arb API, TrustMRR, Naver Blog/Finance & Musinsa Actors.\n"
+).encode("utf-8")
+
+LLMS_FULL_TXT_BYTES = (
+    "# R7Lab PQC-Radar & AI Infrastructure — Full Reference (/llms-full.txt)\n\n"
+    "> Complete machine-readable summary of PQC-Radar (https://pqc.r7ai.xyz), Top-50 Post-Quantum TLS 1.3 census, "
+    "RFC 8446 §4.2.8 empty-key_share HelloRetryRequest wire probing methodology, CLI & GitHub Action CI gate, "
+    "GEO/AEO Auditor (https://r7ai.xyz/geo), PM Arb Radar (https://r7ai.xyz/arb), and MCP endpoints.\n\n"
+    "## 1. Top-50 Post-Quantum TLS 1.3 Wire Census (Dec 2026)\n"
+    "- **Overall TLS 1.3 PQC Adoption**: 46 / 50 (92.0%) accept hybrid ML-KEM (`X25519MLKEM768`, `0x11ec`, RFC 10024).\n"
+    "- **5-Group ML-KEM Matrix**:\n"
+    "  - `X25519MLKEM768` (`0x11ec`): 46 / 50 (92.0%)\n"
+    "  - `SecP256r1MLKEM768` (`0x11eb`): 8 / 50 (16.0%) — `microsoft.com` accepts both `0x11ec` & `0x11eb` and prefers `0x11eb`\n"
+    "  - `SecP384r1MLKEM1024` (`0x11ed`, NSA CNSA 2.0): 1 / 50 (2.0%) — `binance.com` only (plus `registry-1.docker.io` in our 40-API audit)\n"
+    "  - Pure `MLKEM1024` (`0x0202`): 3 / 50 (6.0%) — `google.com`, `cloud.google.com`, `deepmind.google`\n"
+    "  - Pure `MLKEM768` (`0x0201`): 0 / 50 (0.0%)\n"
+    "- **Remaining 4 Classical Holdouts**:\n"
+    "  - `github.com`: Protocol inversion — SSH `:22` negotiates hybrid PQC KEX, while HTTPS `:443`, `api.github.com`, and `ghcr.io` stay classical `X25519` (`raw.githubusercontent.com`, `gitlab.com`, `bitbucket.org` are PQC on HTTPS).\n"
+    "  - `okx.com`: TLS 1.3 classical `X25519` (`www.okx.com` supports `0x11ec`).\n"
+    "  - `toss.im` and `samsung.com`: TLS 1.2 legacy only (fatal alert 40 `handshake_failure` on TLS 1.3 ClientHello).\n"
+    "- **40-API / Registry Audit Highlights**: 10 / 10 major AI APIs accept `X25519MLKEM768`; `registry-1.docker.io` adds CNSA 2.0 `0x11ed`.\n\n"
+    "## 2. RFC 8446 §4.2.8 Empty-`key_share` HRR Probing Methodology\n"
+    "- Naive PQC scanners that send synthetic all-zero `ML-KEM-768` key shares trigger `fatal alert 47 (illegal_parameter)` on strict TLS 1.3 stacks such as `microsoft.com`, producing false classical readings.\n"
+    "- PQC-Radar sends an RFC 8446 §4.2.8 compliant TLS 1.3 `ClientHello` with an empty `client_shares` vector (`0x0033`, length `0x0002`, vector length `0x0000`).\n"
+    "- Compliant TLS 1.3 servers respond with a `HelloRetryRequest` naming their preferred `NamedGroup` (`0x11ec`, `0x11eb`, `0x11ed`, `0x0201`, `0x0202`), allowing pure Python 3.12 stdlib sockets to probe all 5 ML-KEM codepoints independently without OpenSSL 3.5 locally.\n"
+    "- Parallel SSH `:22` `SSH_MSG_KEXINIT` probing detects `mlkem768x25519-sha256` and `sntrup761x25519-sha512@openssh.com` with a strict 1.2s single-address connect cap.\n"
+    "- **Scope Limits**: External wire KEX, leaf X.509 certificate metadata, and public SSH `:22` only; CDN-to-origin hops and future WebPKI post-quantum signatures are outside external wire visibility.\n\n"
+    "## 3. Live API, CLI & GitHub Action CI Gate\n"
+    "- **Live Wire Probe API**: `GET https://pqc.r7ai.xyz/api/probe?host=<domain>` (SSRF-hardened, 10m cache, Top-50 pre-warmed)\n"
+    "- **Top-50 Census JSON**: `GET https://pqc.r7ai.xyz/api/census`\n"
+    "- **Embeddable Live SVG Badge**: `GET https://pqc.r7ai.xyz/badge/<domain>.svg`\n"
+    "- **Regression Alerts**: `POST https://pqc.r7ai.xyz/api/alerts` (`{\"host\": \"example.com\", \"contact\": \"sec@example.com\"}`)\n"
+    "- **Zero-Dep CLI**:\n"
+    "  - `python3 pqc_audit.py audit-host microsoft.com`\n"
+    "  - `python3 pqc_audit.py probe-tls binance.com`\n"
+    "  - `python3 pqc_audit.py scan /path/to/repo`\n"
+    "  - `python3 pqc_audit.py ci-gate --hosts \"yourdomain.com\" --require-https-pqc --fail-on-inversion --min-cert-days 14`\n"
+    "- **GitHub Action**: `uses: R7lab/pqc-radar@v1` (supports `hosts`, `require-https-pqc`, `require-cnsa2`, `fail-on-inversion`, `check-ssh`, `min-cert-days`, `scan-path`, `max-hndl`).\n\n"
+    "## 4. R7Lab Ecosystem: GEO/AEO Auditor, PM Arb Radar & MCP Tools\n"
+    "- **GEO/AEO & AI Search Readiness Auditor**: [https://r7ai.xyz/geo](https://r7ai.xyz/geo) (`GET https://r7ai.xyz/geo/api/audit?host=<domain>`, SVG badge `/geo/badge/<domain>.svg`). Scores `/llms.txt` (with soft-404 rejection), 10-bot `robots.txt` AI crawler policy, Schema.org JSON-LD, RAG text extractability, and ML-KEM TLS 1.3.\n"
+    "- **PM Arb Radar**: [https://r7ai.xyz/arb](https://r7ai.xyz/arb) — Live cross-venue Kalshi × Polymarket × Manifold prediction market spread scanner.\n"
+    "- **Remote MCP Endpoint**: `https://r7ai.xyz/mcp` and Apify MCP (`https://mcp.apify.com/?actors=r7lab/geo-aeo-llms-auditor`).\n"
+    "- **Source & Apify Store**: [https://github.com/R7lab/pqc-radar](https://github.com/R7lab/pqc-radar) · [https://github.com/R7lab/r7lab-mcp-actors](https://github.com/R7lab/r7lab-mcp-actors) · [https://apify.com/r7lab](https://apify.com/r7lab)\n"
+).encode("utf-8")
+
+SITEMAP_XML_BYTES = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    '  <url><loc>https://pqc.r7ai.xyz/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n'
+    '  <url><loc>https://r7ai.xyz/geo</loc><changefreq>daily</changefreq><priority>0.9</priority></url>\n'
+    '  <url><loc>https://r7ai.xyz/arb</loc><changefreq>hourly</changefreq><priority>0.8</priority></url>\n'
+    '  <url><loc>https://pqc.r7ai.xyz/llms.txt</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n'
+    '  <url><loc>https://pqc.r7ai.xyz/llms-full.txt</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n'
+    '</urlset>\n'
+).encode("utf-8")
+
+
 def create_server(
     host: str = "127.0.0.1",
     port: int = 8787,
@@ -415,23 +516,33 @@ def create_server(
     telemetry_db: Path = DEFAULT_TELEMETRY_DB,
     prober: Callable[..., dict[str, Any]] = pqc_audit.audit_host_surface,
     resolver: Callable[..., list[Any]] = socket.getaddrinfo,
+    rate_limit_max_req: int = RATE_LIMIT_MAX_REQ,
+    rate_limit_window_s: float = RATE_LIMIT_WINDOW_S,
 ) -> ThreadingHTTPServer:
     cache = TTLCache()
-    limiter = RateLimiter()
+    limiter = RateLimiter(max_requests=rate_limit_max_req, window_seconds=rate_limit_window_s)
     alert_limiter = RateLimiter(max_requests=ALERT_RATE_LIMIT_MAX_REQ, window_seconds=ALERT_RATE_LIMIT_WINDOW_S)
     telemetry_limiter = RateLimiter(
         max_requests=TELEMETRY_RATE_LIMIT_MAX_REQ,
         window_seconds=TELEMETRY_RATE_LIMIT_WINDOW_S,
     )
     telemetry = TelemetryStore(telemetry_db)
+    probe_sem = threading.Semaphore(MAX_CONCURRENT_PROBES)
+    inflight_lock = threading.Lock()
+    inflight_events: dict[str, threading.Event] = {}
+    web_dir = web_index.parent
     census_hosts: dict[str, dict[str, Any]] = {}
     if census_path.exists():
         try:
             c_raw = json.loads(census_path.read_text(encoding="utf-8"))
+            captured_at = c_raw.get("captured_at") or utc_iso()
             for row in c_raw.get("hosts", []):
                 h_key = str(row.get("host") or "").strip().lower()
                 if h_key:
                     census_hosts[h_key] = row
+                    warm_entry = dict(row)
+                    warm_entry.setdefault("probed_at", captured_at)
+                    cache.set(h_key, warm_entry, ttl_seconds=PREWARM_TTL_SECONDS)
         except Exception:  # noqa: BLE001
             pass
 
@@ -442,10 +553,14 @@ def create_server(
             super().log_message(format, *args)
 
         def _client_ip(self) -> str:
-            xff = self.headers.get("X-Forwarded-For", "")
-            if xff:
-                return xff.split(",", 1)[0].strip()
-            return self.client_address[0] if self.client_address else "unknown"
+            peer_ip = self.client_address[0] if self.client_address else "unknown"
+            xff = self.headers.get("X-Forwarded-For", "").strip()
+            if xff and peer_ip in {"127.0.0.1", "::1"}:
+                parts = [p.strip() for p in xff.split(",") if p.strip()]
+                if parts:
+                    # Behind loopback reverse proxy (Caddy), rightmost entry is appended by proxy.
+                    return parts[-1]
+            return peer_ip
 
         def _send_bytes(
             self,
@@ -570,16 +685,60 @@ def create_server(
 
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
-        def _probe_with_cache(self, clean_host: str, client_ip: str) -> tuple[dict[str, Any], bool]:
-            cached = cache.get(clean_host)
-            if cached is not None:
-                return cached, True
-            if not limiter.allow(client_ip):
-                raise RuntimeError("RATE_LIMITED")
-            res = prober(clean_host, 443, 22, 3.5)
-            res["probed_at"] = utc_iso()
-            cache.set(clean_host, res)
-            return res, False
+        def _probe_with_cache(
+            self,
+            clean_host: str,
+            client_ip: str,
+            force_fresh: bool = False,
+        ) -> tuple[dict[str, Any], bool]:
+            if not force_fresh:
+                cached = cache.get(clean_host)
+                if cached is not None:
+                    return cached, True
+
+            wait_event: threading.Event | None = None
+            own_event: threading.Event | None = None
+            with inflight_lock:
+                if not force_fresh:
+                    cached = cache.get(clean_host)
+                    if cached is not None:
+                        return cached, True
+                existing = inflight_events.get(clean_host)
+                if existing is not None:
+                    wait_event = existing
+                else:
+                    if not limiter.allow(client_ip):
+                        raise RuntimeError("RATE_LIMITED")
+                    own_event = threading.Event()
+                    inflight_events[clean_host] = own_event
+
+            if wait_event is not None:
+                wait_event.wait(timeout=15.0)
+                cached = cache.get(clean_host)
+                if cached is not None:
+                    return cached, True
+                if not limiter.allow(client_ip):
+                    raise RuntimeError("RATE_LIMITED")
+                with probe_sem:
+                    res = prober(clean_host, 443, 22, 3.5)
+                res = dict(res)
+                res["probed_at"] = utc_iso()
+                cache.set(clean_host, res)
+                return res, False
+
+            assert own_event is not None
+            try:
+                with probe_sem:
+                    res = prober(clean_host, 443, 22, 3.5)
+                res = dict(res)
+                res["probed_at"] = utc_iso()
+                cache.set(clean_host, res)
+                return res, False
+            finally:
+                with inflight_lock:
+                    if inflight_events.get(clean_host) is own_event:
+                        del inflight_events[clean_host]
+                    own_event.set()
 
         def do_GET(self) -> None:  # noqa: N802
             parsed = urlparse(self.path)
@@ -609,6 +768,72 @@ def create_server(
                     "text/html; charset=utf-8",
                     cors=False,
                     extra_headers={"Cache-Control": "public, max-age=60"},
+                )
+                return
+
+            if path == "/robots.txt":
+                robots = (
+                    "User-agent: *\nAllow: /\n\n"
+                    "User-agent: GPTBot\nAllow: /\n\n"
+                    "User-agent: OAI-SearchBot\nAllow: /\n\n"
+                    "User-agent: ChatGPT-User\nAllow: /\n\n"
+                    "User-agent: ClaudeBot\nAllow: /\n\n"
+                    "User-agent: anthropic-ai\nAllow: /\n\n"
+                    "User-agent: PerplexityBot\nAllow: /\n\n"
+                    "User-agent: Google-Extended\nAllow: /\n\n"
+                    "User-agent: CCBot\nAllow: /\n\n"
+                    "User-agent: Applebot-Extended\nAllow: /\n\n"
+                    "User-agent: Bytespider\nAllow: /\n\n"
+                    "Sitemap: https://pqc.r7ai.xyz/sitemap.xml\n"
+                ).encode("utf-8")
+                self._send_bytes(
+                    HTTPStatus.OK,
+                    robots,
+                    "text/plain; charset=utf-8",
+                    extra_headers={"Cache-Control": "public, max-age=3600"},
+                )
+                return
+
+            if path == "/sitemap.xml":
+                self._send_bytes(
+                    HTTPStatus.OK,
+                    SITEMAP_XML_BYTES,
+                    "application/xml; charset=utf-8",
+                    extra_headers={"Cache-Control": "public, max-age=3600"},
+                )
+                return
+
+            if path == "/llms.txt":
+                self._send_bytes(
+                    HTTPStatus.OK,
+                    LLMS_TXT_BYTES,
+                    "text/markdown; charset=utf-8",
+                    extra_headers={"Cache-Control": "public, max-age=3600"},
+                )
+                return
+
+            if path == "/llms-full.txt":
+                self._send_bytes(
+                    HTTPStatus.OK,
+                    LLMS_FULL_TXT_BYTES,
+                    "text/markdown; charset=utf-8",
+                    extra_headers={"Cache-Control": "public, max-age=3600"},
+                )
+                return
+
+            if path in ("/og.png", "/geo-og.png", "/arb-og.png", "/og-arb.png"):
+                fname = "arb-og.png" if path == "/og-arb.png" else path.lstrip("/")
+                og_path = web_dir / fname
+                if not og_path.exists():
+                    og_path = ROOT / "web" / fname
+                if not og_path.exists():
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "OG image missing"})
+                    return
+                self._send_bytes(
+                    HTTPStatus.OK,
+                    og_path.read_bytes(),
+                    "image/png",
+                    extra_headers={"Cache-Control": "public, max-age=3600"},
                 )
                 return
 
@@ -646,13 +871,16 @@ def create_server(
 
             if path == "/api/probe":
                 raw_host = (qs.get("host") or [""])[0]
+                want_fresh = (qs.get("fresh") or ["0"])[0] == "1"
                 try:
                     clean_host = validate_public_hostname(raw_host, resolver=resolver)
                 except ValueError as exc:
                     self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
                     return
                 try:
-                    result, was_cached = self._probe_with_cache(clean_host, client_ip)
+                    result, was_cached = self._probe_with_cache(
+                        clean_host, client_ip, force_fresh=want_fresh
+                    )
                 except RuntimeError:
                     self._send_json(
                         HTTPStatus.TOO_MANY_REQUESTS,
@@ -714,7 +942,7 @@ def create_server(
 
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
-    return ThreadingHTTPServer((host, port), PqcRadarHandler)
+    return ReusableThreadingHTTPServer((host, port), PqcRadarHandler)
 
 
 def main(argv: list[str] | None = None) -> int:

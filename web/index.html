@@ -3,9 +3,90 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PQC-Radar — Live Post-Quantum TLS 1.3 (X25519MLKEM768) &amp; SSH Readiness</title>
+  <title>PQC-Radar — Live Post-Quantum TLS 1.3 (ML-KEM) &amp; SSH Wire Prober</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0e14'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%2310b981'/%3E%3C/svg%3E" />
-  <meta name="description" content="Real wire-level TLS 1.3 X25519MLKEM768 (RFC 10024) and SSH post-quantum key exchange leaderboard across 50 top tech, AI, crypto, and finance domains + instant live domain checker." />
+  <link rel="canonical" href="https://pqc.r7ai.xyz/" />
+  <meta name="description" content="92% of Top 50 sites speak Post-Quantum TLS 1.3 (ML-KEM / RFC 10024). Live RFC 8446 empty-key_share 5-group TLS 1.3 &amp; SSH wire prober, SVG badges, and zero-dep Python CI gate." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="R7Lab PQC-Radar" />
+  <meta property="og:url" content="https://pqc.r7ai.xyz/" />
+  <meta property="og:title" content="PQC-Radar — 46/50 Top Sites Speak Post-Quantum TLS 1.3 (ML-KEM)" />
+  <meta property="og:description" content="Live RFC 8446 §4.2.8 empty-key_share 5-group TLS 1.3 ML-KEM &amp; SSH KEXINIT wire prober, Top-50 leaderboard, live SVG badges, and zero-dep GitHub Action CI gate." />
+  <meta property="og:image" content="https://pqc.r7ai.xyz/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="PQC-Radar — 46/50 Top Sites Speak Post-Quantum TLS 1.3" />
+  <meta name="twitter:description" content="Wire-probe any domain in under 2 seconds for all 5 NIST ML-KEM TLS 1.3 groups (0x11ec, 0x11eb, 0x11ed, 0x0201, 0x0202) and SSH KEXINIT. Zero signup, MIT open source." />
+  <meta name="twitter:image" content="https://pqc.r7ai.xyz/og.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "PQC-Radar",
+        "url": "https://pqc.r7ai.xyz/",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "Web",
+        "description": "Live RFC 8446 §4.2.8 empty-key_share 5-group Post-Quantum TLS 1.3 (ML-KEM / RFC 10024) and SSH KEXINIT wire prober, Top-50 leaderboard, and regression badge service.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "creator": {
+          "@type": "Organization",
+          "name": "R7Lab",
+          "url": "https://github.com/R7lab"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "PQC-Radar CLI & GitHub Action (R7lab/pqc-radar@v1)",
+        "url": "https://github.com/R7lab/pqc-radar",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Linux, macOS, Windows",
+        "softwareVersion": "1.0.0",
+        "license": "https://opensource.org/licenses/MIT",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How does PQC-Radar probe all 5 ML-KEM TLS 1.3 groups without OpenSSL 3.5 locally?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "PQC-Radar sends an RFC 8446 §4.2.8 TLS 1.3 ClientHello with an empty client_shares vector in pure Python 3.12 stdlib sockets, prompting compliant servers to reply with a HelloRetryRequest naming their chosen group across 0x11ec, 0x11eb, 0x11ed, 0x0201, and 0x0202."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which Top 50 sites still do not negotiate Post-Quantum TLS 1.3?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "46 of 50 Top sites (92.0%) already accept X25519MLKEM768. Four holdouts remain: github.com (protocol inversion: SSH :22 uses hybrid PQC while HTTPS :443 uses classical X25519), okx.com (classical TLS 1.3), and toss.im and samsung.com (TLS 1.2 only)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I run PQC-Radar as a CI/CD regression gate?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Add uses: R7lab/pqc-radar@v1 to any GitHub Actions workflow to verify hybrid ML-KEM TLS 1.3, optional NSA CNSA 2.0 (0x11ed), SSH KEXINIT parity, leaf certificate expiry, and static repository HNDL exposure."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <style>
     :root {
       --bg: #0b0e14;
@@ -68,10 +149,73 @@
     }
     nav {
       display: flex;
-      gap: 16px;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
       font-family: var(--mono);
       font-size: 13px;
       color: var(--muted);
+    }
+    nav a { color: var(--muted); padding: 4px 2px; }
+    nav a:hover { color: var(--text); text-decoration: none; }
+    nav a.nav-active { color: var(--green); font-weight: 700; }
+    nav a.nav-star {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    nav a.nav-star:hover { border-color: var(--green); color: #34d399; }
+    .btn-geo {
+      background: var(--green-dim);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #34d399;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-geo:hover { background: rgba(16, 185, 129, 0.24); color: #6ee7b7; text-decoration: none; }
+    .section-h2 {
+      font-family: var(--mono);
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text);
+      margin: 0 0 12px;
+    }
+    .method-panel {
+      margin-top: 28px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+    }
+    .method-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+      margin-top: 12px;
+    }
+    .method-card h3 {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--blue);
+      margin: 0 0 6px;
+    }
+    .method-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: #b7c2cf;
+      line-height: 1.55;
     }
     .hero h1 {
       font-size: clamp(26px, 4vw, 40px);
@@ -366,42 +510,44 @@
     <header>
       <div class="brand"><span class="dot"></span><span>PQC-Radar</span><span class="muted" style="font-weight:400;font-size:12px;">TLS 1.3 + SSH</span></div>
       <nav>
-        <a href="#prober">Live Probe</a>
-        <a href="#leaderboard">Top 50</a>
-        <a href="https://github.com/R7lab/pqc-radar" target="_blank" rel="noopener">GitHub CLI</a>
+        <a href="https://pqc.r7ai.xyz" class="nav-active" aria-current="page">PQC-Radar</a>
+        <a href="https://r7ai.xyz/geo">GEO/AEO Auditor</a>
+        <a href="https://r7ai.xyz/arb">PM Arb Radar</a>
+        <a href="https://github.com/R7lab/r7lab-mcp-actors" target="_blank" rel="noopener">MCP Hub</a>
+        <a href="https://github.com/R7lab/pqc-radar" class="nav-star" target="_blank" rel="noopener">&#9733; GitHub</a>
       </nav>
     </header>
 
     <section class="hero">
-      <h1 id="headline">Loading live Top 50 post-quantum census...</h1>
+      <h1 id="headline">92% of Top 50 Sites Speak Post-Quantum TLS 1.3 — 4 Holdouts Remain</h1>
       <p>
-        Wire-level <strong>TLS 1.3 ClientHello</strong> (<code>0x11ec X25519MLKEM768</code>, <strong>RFC 10024</strong>, vs classical <code>0x001d X25519</code>)
-        and <strong>SSH-2 KEXINIT</strong> probes — zero browser guesses, pure Python 3.12 stdlib.
-        <span class="muted">Scope: public key exchange &amp; leaf cert algorithm only; internal services and WebPKI PQ signatures are outside what an external wire scan can verify.</span>
+        Wire-level <strong>TLS 1.3 ClientHello</strong> (<code>0x11ec X25519MLKEM768</code>, <code>0x11eb SecP256r1MLKEM768</code>, and NSA CNSA 2.0 <code>0x11ed SecP384r1MLKEM1024</code>, <strong>RFC 10024</strong>)
+        and parallel <strong>SSH-2 KEXINIT</strong> probes — zero browser guesses, zero dependencies, pure Python 3.12 stdlib.
+        <span class="muted">Scope: external TLS edge key exchange, leaf certificate algorithm, and public SSH :22 KEXINIT only; CDN-to-origin hops and WebPKI PQ signatures are outside external wire observation.</span>
       </p>
-      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="progress"><div class="progress-bar" id="progressBar" style="width:92%;"></div></div>
     </section>
 
     <div class="kpi-grid">
       <div class="kpi">
         <div class="kpi-label">TLS 1.3 PQC Ready</div>
-        <div class="kpi-val" id="kpiRate" style="color:var(--green);">—</div>
-        <div class="kpi-sub" id="kpiCount">Top 50 sites</div>
+        <div class="kpi-val" id="kpiRate" style="color:var(--green);">92.0%</div>
+        <div class="kpi-sub" id="kpiCount">46 / 50 accept PQ KEM</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Classical Holdouts</div>
-        <div class="kpi-val" id="kpiHoldouts" style="color:var(--red);">—</div>
-        <div class="kpi-sub">Still on <code>0x001d X25519</code></div>
+        <div class="kpi-val" id="kpiHoldouts" style="color:var(--red);">4</div>
+        <div class="kpi-sub">github.com · okx · toss · samsung</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Protocol Inversions</div>
-        <div class="kpi-val" id="kpiInversions" style="color:var(--amber);">—</div>
+        <div class="kpi-val" id="kpiInversions" style="color:var(--amber);">1</div>
         <div class="kpi-sub">SSH PQC / HTTPS Classical</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">Live Wire Probes</div>
-        <div class="kpi-val" id="kpiProbes" style="color:var(--blue);">—</div>
-        <div class="kpi-sub" id="kpiVisitors">Anonymous telemetry</div>
+        <div class="kpi-label">CNSA 2.0 (0x11ed)</div>
+        <div class="kpi-val" id="kpiCnsa2" style="color:var(--blue);">1 / 50</div>
+        <div class="kpi-sub" id="kpiCnsaSub">binance.com · 5 PQ groups probed</div>
       </div>
     </div>
 
@@ -410,22 +556,25 @@
     <div id="holdoutBox" class="holdouts" style="display:none;"></div>
 
     <section class="prober-box" id="prober">
-      <div class="prober-title">Check any domain in 2 seconds (no signup)</div>
+      <h2 class="prober-title">Check any domain in under 2 seconds (no signup)</h2>
       <form class="prober-form" id="probeForm">
-        <input class="prober-input" id="hostInput" type="text" placeholder="github.com, stripe.com, yourcompany.com" autocomplete="off" spellcheck="false" />
+        <input class="prober-input" id="hostInput" type="text" placeholder="github.com, microsoft.com, binance.com, yourcompany.com" autocomplete="off" spellcheck="false" />
         <button class="btn" id="probeBtn" type="submit">Probe Wire</button>
       </form>
       <div class="badge-row" style="margin-top:10px;">
         <span class="muted mono" style="font-size:12px;">Try:</span>
         <button type="button" class="btn btn-ghost quick" data-host="github.com">github.com</button>
-        <button type="button" class="btn btn-ghost quick" data-host="stripe.com">stripe.com</button>
+        <button type="button" class="btn btn-ghost quick" data-host="microsoft.com">microsoft.com</button>
+        <button type="button" class="btn btn-ghost quick" data-host="binance.com">binance.com</button>
         <button type="button" class="btn btn-ghost quick" data-host="openai.com">openai.com</button>
-        <button type="button" class="btn btn-ghost quick" data-host="cloudflare.com">cloudflare.com</button>
+        <button type="button" class="btn btn-ghost quick" data-host="stripe.com">stripe.com</button>
+        <button type="button" class="btn btn-ghost quick" data-host="toss.im">toss.im</button>
       </div>
       <div class="probe-result" id="probeResult"></div>
     </section>
 
     <section id="leaderboard">
+      <h2 class="section-h2">Top 50 Post-Quantum TLS 1.3 &amp; SSH Leaderboard</h2>
       <div class="tabs" id="tabs"></div>
       <div class="table-wrap">
         <table>
@@ -445,9 +594,57 @@
       </div>
     </section>
 
+    <section class="method-panel" id="methodology">
+      <h2 class="section-h2">RFC 8446 §4.2.8 Empty-key_share Methodology, Findings &amp; CI Gate</h2>
+      <div class="method-grid">
+        <div class="method-card">
+          <h3>Why Empty-key_share HelloRetryRequest Probing Matters</h3>
+          <p>
+            Default Ubuntu 24.04 LTS, Debian 12, and CI runners still ship OpenSSL 3.0.x without native ML-KEM.
+            Naive scanners that send synthetic all-zero <code>X25519MLKEM768</code> key shares trigger
+            <code>fatal alert 47 (illegal_parameter)</code> on strict TLS 1.3 stacks such as <code>microsoft.com</code>,
+            falsely flagging them as classical. PQC-Radar sends an RFC 8446 §4.2.8 compliant TLS 1.3
+            <code>ClientHello</code> with an empty <code>client_shares</code> vector in pure Python 3.12 stdlib sockets.
+            Compliant servers reply with a clean <code>HelloRetryRequest</code> naming their chosen group across all five
+            standard codepoints: <code>0x11ec</code> (<code>X25519MLKEM768</code>), <code>0x11eb</code>
+            (<code>SecP256r1MLKEM768</code>), <code>0x11ed</code> (<code>SecP384r1MLKEM1024</code>),
+            <code>0x0201</code> (<code>MLKEM768</code>), and <code>0x0202</code> (<code>MLKEM1024</code>).
+          </p>
+        </div>
+        <div class="method-card">
+          <h3>Empirical Wire Census Across 90 Production Endpoints</h3>
+          <p>
+            Across our Top-50 web census and 40-endpoint API and container registry audit, 46 of 50 major websites
+            (92.0%) and 10 of 10 frontier AI APIs already accept hybrid <code>X25519MLKEM768</code> against
+            Harvest-Now-Decrypt-Later (HNDL) capture. Notable protocol details include <code>microsoft.com</code>
+            accepting both <code>0x11ec</code> and <code>0x11eb</code> while preferring <code>SecP256r1MLKEM768</code>,
+            only <code>binance.com</code> (1/50) and <code>registry-1.docker.io</code> (1/40) enabling NSA CNSA 2.0
+            <code>SecP384r1MLKEM1024</code> (<code>0x11ed</code>), and a stark protocol inversion on
+            <code>github.com</code> where SSH (:22) negotiates hybrid PQC key exchange while HTTPS (:443),
+            <code>api.github.com</code>, and <code>ghcr.io</code> stay on classical <code>X25519</code>. Two regional
+            holdouts (<code>toss.im</code> and <code>samsung.com</code>) still terminate on TLS 1.2 only.
+          </p>
+        </div>
+        <div class="method-card">
+          <h3>Prevent Silent Regressions &amp; Audit AI Search Readiness</h3>
+          <p>
+            CDN migrations and load-balancer swaps can silently drop hybrid ML-KEM back to classical <code>X25519</code>.
+            Run the MIT-licensed CLI (<code>python3 pqc_audit.py audit-host example.com</code>) or wire
+            <code>R7lab/pqc-radar@v1</code> into GitHub Actions to enforce hybrid PQC TLS 1.3, optional CNSA 2.0
+            (<code>0x11ed</code>), SSH parity, leaf certificate lifetime, and static HNDL scanning on every release.
+            Building for AI discovery too? Inspect any domain's <code>/llms.txt</code>, 10-bot AI crawler
+            <code>robots.txt</code> policy, Schema.org JSON-LD, and RAG text extractability with the companion
+            <a href="https://r7ai.xyz/geo">R7Lab GEO/AEO Auditor</a> or explore our 256MB pure-HTTP
+            <a href="https://github.com/R7lab/r7lab-mcp-actors" target="_blank" rel="noopener">MCP Hub</a> and
+            <a href="https://r7ai.xyz/arb">PM Arb Radar</a>.
+          </p>
+        </div>
+      </div>
+    </section>
+
     <div class="footer">
       <span id="metaStamp">Captured: —</span>
-      <span>CLI: <code>python3 pqc_audit.py audit-host example.com</code> · <a href="https://github.com/R7lab/pqc-radar" target="_blank" rel="noopener">MIT Open Source</a></span>
+      <span>More by R7Lab: <a href="https://r7ai.xyz/geo">GEO/AEO Auditor</a> · <a href="https://r7ai.xyz/arb">PM Arb Radar</a> · <a href="https://github.com/R7lab/r7lab-mcp-actors" target="_blank" rel="noopener">MCP Hub</a> · <a href="https://apify.com/r7lab" target="_blank" rel="noopener">Apify Store</a> · <a href="https://github.com/R7lab/pqc-radar" target="_blank" rel="noopener">MIT CLI &amp; Action</a></span>
     </div>
   </div>
 
@@ -471,16 +668,65 @@
     function statusPill(row) {
       const v = row.verdict || {};
       const sv = v.surface_verdict || "";
+      const https = row.https || {};
+      const pqg = https.pq_groups || {};
       if (v.https_pqc_ready) {
+        if (pqg["SecP384r1MLKEM1024"]) {
+          return '<span class="pill pill-green">CNSA 2.0 0x11ed</span>';
+        }
         return '<span class="pill pill-green">PQC READY</span>';
       }
       if (sv === "PROTOCOL_INVERSION" || (v.ssh_pqc_ready && !v.https_pqc_ready)) {
         return '<span class="pill pill-amber">INVERSION</span>';
       }
-      if (row.https && row.https.error) {
+      if (https.error) {
         return '<span class="pill pill-gray">ERROR</span>';
       }
+      if (https.protocol === "TLSv1.2" || https.posture === "TLS12_LEGACY_ONLY") {
+        return '<span class="pill pill-red">TLS 1.2 ONLY</span>';
+      }
       return '<span class="pill pill-red">CLASSICAL</span>';
+    }
+
+    function describeHttpsGroup(https) {
+      const h = https || {};
+      const probe = h.raw_pqc_probe || {};
+      if (probe.selected_group) {
+        return {
+          id: probe.selected_group_id || "—",
+          name: probe.selected_group,
+        };
+      }
+      if (h.protocol === "TLSv1.2" || h.posture === "TLS12_LEGACY_ONLY") {
+        const alertNote = probe.tls_alert ? `alert ${probe.alert_code} ${probe.alert_description}` : "no TLS 1.3";
+        return { id: "TLSv1.2", name: `TLS 1.2 ONLY (${alertNote})` };
+      }
+      if (h.error) {
+        return { id: "ERR", name: String(h.error) };
+      }
+      return { id: "—", name: h.protocol || "—" };
+    }
+
+    function buildShareStatusWord(data) {
+      const v = data.verdict || {};
+      const https = data.https || {};
+      const probe = https.raw_pqc_probe || {};
+      const pqg = https.pq_groups || {};
+      const sel = probe.selected_group || "";
+
+      if (v.https_pqc_ready) {
+        if (pqg["SecP384r1MLKEM1024"] || sel === "SecP384r1MLKEM1024") {
+          return "PQC READY + CNSA 2.0 (SecP384r1MLKEM1024 / 0x11ed)";
+        }
+        return `PQC READY (${sel || "X25519MLKEM768"})`;
+      }
+      if (v.surface_verdict === "PROTOCOL_INVERSION" || (v.ssh_pqc_ready && !v.https_pqc_ready)) {
+        return `PROTOCOL INVERSION (SSH :22 PQC, HTTPS :443 classical ${sel || https.protocol || "TLS"})`;
+      }
+      if (https.protocol === "TLSv1.2" || https.posture === "TLS12_LEGACY_ONLY") {
+        return "TLS 1.2 ONLY (no TLS 1.3 / no post-quantum KEX)";
+      }
+      return `still on classical ${sel || https.protocol || "TLS"}`;
     }
 
     function remediationSnippet(host) {
@@ -523,9 +769,9 @@
         return r.category === activeCat;
       });
       tbody.innerHTML = rows.map(r => {
-        const probe = (r.https && r.https.raw_pqc_probe) || {};
-        const groupId = probe.selected_group_id || "—";
-        const groupName = probe.selected_group || (r.https && r.https.error ? "ERR" : "—");
+        const grp = describeHttpsGroup(r.https);
+        const groupId = grp.id;
+        const groupName = grp.name;
         const sshTxt = r.verdict && r.verdict.ssh_reachable
           ? (r.verdict.ssh_pqc_ready ? '<span style="color:var(--green);">PQC KEX</span>' : '<span style="color:var(--amber);">CLASSICAL</span>')
           : '<span class="muted">closed</span>';
@@ -558,11 +804,18 @@
       const pct = reach ? ((ready / reach) * 100).toFixed(1) : "0.0";
 
       document.getElementById("headline").textContent =
-        `${pct}% of Top ${reach} Sites Already Upgraded to Post-Quantum TLS — ${holdouts.length} Holdouts Remain`;
+        `${pct}% of Top ${reach} Sites Speak Post-Quantum TLS 1.3 — ${holdouts.length} Holdouts Remain`;
       document.getElementById("kpiRate").textContent = `${pct}%`;
       document.getElementById("kpiCount").textContent = `${ready} / ${reach} accept PQ KEM`;
       document.getElementById("kpiHoldouts").textContent = `${holdouts.length}`;
       document.getElementById("kpiInversions").textContent = `${inv.length}`;
+      const cnsaCount = (data.pq_matrix_summary && data.pq_matrix_summary["SecP384r1MLKEM1024"]) ?? 1;
+      const cnsaHosts = (data.hosts || [])
+        .filter(h => h.https && h.https.pq_groups && h.https.pq_groups["SecP384r1MLKEM1024"])
+        .map(h => h.host);
+      document.getElementById("kpiCnsa2").textContent = `${cnsaCount} / ${reach}`;
+      document.getElementById("kpiCnsaSub").textContent =
+        `${cnsaHosts.length ? cnsaHosts.slice(0, 2).join(", ") : "binance.com"} · 5 PQ groups probed`;
       document.getElementById("progressBar").style.width = `${pct}%`;
       document.getElementById("metaStamp").textContent = `Captured: ${data.captured_at || "—"}`;
 
@@ -624,8 +877,10 @@
         const res = await fetch(`${API_BASE}/api/stats`);
         if (!res.ok) return;
         const st = await res.json();
-        document.getElementById("kpiProbes").textContent = String(st.live_probes || 0);
-        document.getElementById("kpiVisitors").textContent = `${st.unique_visitors || 0} visitors · ${st.badge_renders || 0} badges`;
+        const stampEl = document.getElementById("metaStamp");
+        if (stampEl && censusData && (st.live_probes || 0) >= 100) {
+          stampEl.textContent = `Captured: ${censusData.captured_at || "—"} · ${st.live_probes} live probes`;
+        }
       } catch (_) {}
     }
 
@@ -651,16 +906,17 @@
           u.searchParams.set("host", h);
           history.replaceState(null, "", u.toString());
         }
-        const probe = (data.https && data.https.raw_pqc_probe) || {};
+        const grp = describeHttpsGroup(data.https);
         const v = data.verdict || {};
         const badgeBase = API_BASE || location.origin;
         const publicBase = API_BASE || (location.hostname === "127.0.0.1" || location.hostname === "localhost" ? location.origin : "https://pqc.r7ai.xyz");
         const badgeUrl = `${badgeBase}/badge/${encodeURIComponent(h)}.svg`;
         const publicBadgeUrl = `${publicBase}/badge/${encodeURIComponent(h)}.svg`;
         const referralUrl = `${publicBase}/?host=${encodeURIComponent(h)}`;
+        const geoAuditUrl = `https://r7ai.xyz/geo?host=${encodeURIComponent(h)}`;
         const mdBadge = `[![PQC Status](${publicBadgeUrl})](${referralUrl})`;
         const ciYaml = ciActionSnippet(h, Boolean(v.ssh_reachable));
-        const statusWord = v.https_pqc_ready ? "PQC READY (X25519MLKEM768)" : "still on classical X25519";
+        const statusWord = buildShareStatusWord(data);
         const tweetText = encodeURIComponent(`Just wire-probed ${h} on PQC-Radar: ${statusWord}. Live wire check: ${referralUrl}`);
 
         const pqg = (data.https && data.https.pq_groups) || {};
@@ -672,7 +928,7 @@
             <div>
               <strong class="mono" style="font-size:17px;">${esc(h)}</strong>
               ${statusPill(data)}
-              ${data.cached ? '<span class="muted mono" style="font-size:11px;">(cached 10m)</span>' : ''}
+              ${data.cached ? '<span class="muted mono" style="font-size:11px;">(cached)</span>' : ''}
             </div>
             <div class="badge-row" style="margin:0;">
               <button class="btn btn-ghost" id="copyBadgeBtn" type="button">Copy MD Badge</button>
@@ -680,11 +936,14 @@
             </div>
           </div>
           <div class="mono" style="font-size:13px;color:#c9d1d9;">
-            Preferred HTTPS: <strong>${esc(probe.selected_group_id || "—")} ${esc(probe.selected_group || (data.https && data.https.error) || "—")}</strong>
+            Preferred HTTPS: <strong>${esc(grp.id)} ${esc(grp.name)}</strong>
             &nbsp;|&nbsp; SSH: <strong>${v.ssh_reachable ? (v.ssh_pqc_ready ? "PQC KEX" : "CLASSICAL") : "closed"}</strong>
             ${v.inversion_note ? `<div style="color:var(--amber);margin-top:6px;">${esc(v.inversion_note)}</div>` : ""}
           </div>
           ${pqChips ? `<div class="badge-row">${pqChips}</div>` : ""}
+          <div class="badge-row">
+            <a class="btn-geo" href="${esc(geoAuditUrl)}" target="_blank" rel="noopener">Audit ${esc(h)} for /llms.txt, AI Crawlers &amp; GEO &rarr;</a>
+          </div>
           <div class="badge-row">
             <a href="${esc(referralUrl)}" target="_blank" rel="noopener"><img src="${esc(badgeUrl)}" alt="PQC badge for ${esc(h)}" height="24" /></a>
             <code class="muted" style="font-size:11px;word-break:break-all;">${esc(mdBadge)}</code>

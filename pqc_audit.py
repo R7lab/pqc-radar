@@ -9,6 +9,7 @@ for X.509/PEM artifacts and live TLS handshakes).
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from datetime import datetime
 import difflib
@@ -832,10 +833,31 @@ def parse_ssh_kexinit(payload: bytes) -> dict[str, Any]:
     }
 
 
-def probe_ssh_endpoint(host: str, port: int = 22, timeout: float = 5.0) -> dict[str, Any]:
-    """Probe an SSH-2 endpoint's banner and SSH_MSG_KEXINIT without authenticating."""
-    with socket.create_connection((host, port), timeout=timeout) as sock:
+def _connect_single_address(host: str, port: int, timeout: float) -> socket.socket:
+    """Resolve host and attempt at most 1 IPv4 (fallback 1 IPv6) TCP connect."""
+    infos = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+    if not infos:
+        raise OSError(f"No DNS records for {host}:{port}")
+    ipv4 = [i for i in infos if i[0] == socket.AF_INET]
+    ipv6 = [i for i in infos if i[0] == socket.AF_INET6]
+    chosen = ipv4[0] if ipv4 else (ipv6[0] if ipv6 else infos[0])
+    af, socktype, proto, _canon, sa = chosen
+    sock = socket.socket(af, socktype, proto)
+    try:
         sock.settimeout(timeout)
+        sock.connect(sa)
+        return sock
+    except BaseException:
+        sock.close()
+        raise
+
+
+def probe_ssh_endpoint(host: str, port: int = 22, timeout: float = 1.2) -> dict[str, Any]:
+    """Probe an SSH-2 endpoint's banner and SSH_MSG_KEXINIT without authenticating."""
+    connect_timeout = min(float(timeout), 1.2)
+    io_timeout = max(float(timeout), 1.5)
+    with _connect_single_address(host, port, timeout=connect_timeout) as sock:
+        sock.settimeout(io_timeout)
         buf = b""
         while b"\n" not in buf:
             chunk = sock.recv(4096)
@@ -864,6 +886,9 @@ def probe_ssh_endpoint(host: str, port: int = 22, timeout: float = 5.0) -> dict[
         payload = rem[5 : 4 + pkt_len - pad_len]
     parsed = parse_ssh_kexinit(payload)
     return {"host": host, "port": port, "banner": banner, **parsed}
+
+
+probe_ssh_kex = probe_ssh_endpoint
 
 
 def synthesize_host_verdict(tls_res: dict[str, Any], ssh_res: dict[str, Any]) -> dict[str, Any]:
@@ -901,21 +926,29 @@ def synthesize_host_verdict(tls_res: dict[str, Any], ssh_res: dict[str, Any]) ->
 def audit_host_surface(
     host: str, tls_port: int = 443, ssh_port: int = 22, timeout: float = 4.0
 ) -> dict[str, Any]:
-    """Audit both HTTPS (TLS + leaf cert agility) and SSH PQC posture for a single host."""
-    try:
-        tls_res = probe_tls_endpoint(host, tls_port, timeout=timeout)
-    except Exception as exc:  # noqa: BLE001
-        tls_res = {"host": host, "port": tls_port, "error": f"{type(exc).__name__}: {exc}"}
+    """Audit both HTTPS (TLS + leaf cert agility) and SSH PQC posture in parallel."""
+    def _run_tls() -> dict[str, Any]:
+        try:
+            return probe_tls_endpoint(host, tls_port, timeout=timeout)
+        except Exception as exc:  # noqa: BLE001
+            return {"host": host, "port": tls_port, "error": f"{type(exc).__name__}: {exc}"}
 
-    try:
-        ssh_res = probe_ssh_endpoint(host, ssh_port, timeout=timeout)
-    except Exception as exc:  # noqa: BLE001
-        ssh_res = {
-            "host": host,
-            "port": ssh_port,
-            "reachable": False,
-            "error": f"{type(exc).__name__}: {exc}",
-        }
+    def _run_ssh() -> dict[str, Any]:
+        try:
+            return probe_ssh_endpoint(host, ssh_port, timeout=min(timeout, 1.2))
+        except Exception as exc:  # noqa: BLE001
+            return {
+                "host": host,
+                "port": ssh_port,
+                "reachable": False,
+                "error": f"{type(exc).__name__}: {exc}",
+            }
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        tls_fut = pool.submit(_run_tls)
+        ssh_fut = pool.submit(_run_ssh)
+        tls_res = tls_fut.result()
+        ssh_res = ssh_fut.result()
 
     return {
         "host": host,
