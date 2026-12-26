@@ -1,17 +1,17 @@
 {
-  "captured_at": "2026-12-25T03:35:09Z",
+  "captured_at": "2026-12-26T01:03:54Z",
   "baseline_date": "2026-12-12T20:22:57Z",
   "total_hosts": 50,
   "overall": {
     "tls_reachable": 50,
-    "tls_pqc_count": 46,
-    "tls_pqc_rate": 0.92,
+    "tls_pqc_count": 47,
+    "tls_pqc_rate": 0.94,
     "ssh_reachable": 2,
     "ssh_pqc_count": 2
   },
   "pq_matrix_summary": {
-    "X25519MLKEM768": 46,
-    "SecP256r1MLKEM768": 8,
+    "X25519MLKEM768": 47,
+    "SecP256r1MLKEM768": 9,
     "SecP384r1MLKEM1024": 1,
     "MLKEM768": 0,
     "MLKEM1024": 3
@@ -42,14 +42,15 @@
     "Crypto & Prediction Markets": {
       "hosts": 10,
       "tls_reachable": 10,
-      "tls_pqc_count": 9,
-      "tls_pqc_rate": 0.9,
+      "tls_pqc_count": 10,
+      "tls_pqc_rate": 1.0,
       "ssh_reachable": 0,
       "ssh_pqc_count": 0,
       "pqc_leaders_tls": [
         "coinbase.com",
         "binance.com",
         "kraken.com",
+        "okx.com",
         "deribit.com",
         "polymarket.com",
         "hyperliquid.xyz",
@@ -57,9 +58,7 @@
         "ledger.com",
         "uniswap.org"
       ],
-      "laggards_tls": [
-        "okx.com"
-      ],
+      "laggards_tls": [],
       "unreachable_tls": []
     },
     "Cloud & Dev Infra": {
@@ -141,6 +140,14 @@
     }
   ],
   "changes_since_baseline": [
+    {
+      "host": "okx.com",
+      "category": "Crypto & Prediction Markets",
+      "from": "CLASSICAL",
+      "to": "PQC_READY",
+      "prev_group": "X25519",
+      "curr_group": "X25519MLKEM768"
+    },
     {
       "host": "stripe.com",
       "category": "Cloud & Dev Infra",
@@ -267,7 +274,7 @@
         "host": "anthropic.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "AI Frontier"
     },
@@ -319,7 +326,7 @@
         "host": "deepmind.google",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "AI Frontier"
     },
@@ -371,7 +378,7 @@
         "host": "huggingface.co",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "AI Frontier"
     },
@@ -423,7 +430,7 @@
         "host": "mistral.ai",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "AI Frontier"
     },
@@ -463,8 +470,8 @@
           "pubkey_bits": 256,
           "curve": "prime256v1",
           "sig_alg": "ecdsa-with-SHA384",
-          "not_before": "Dec 21 17:16:40 2026 GMT",
-          "not_after": "Feb 19 16:16:03 2027 GMT",
+          "not_before": "Dec 25 16:50:55 2026 GMT",
+          "not_after": "Feb 23 15:49:30 2027 GMT",
           "validity_days": 60.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
@@ -475,7 +482,7 @@
         "host": "x.ai",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "AI Frontier"
     },
@@ -527,7 +534,7 @@
         "host": "perplexity.ai",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "AI Frontier"
     },
@@ -685,7 +692,7 @@
         "host": "replicate.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "AI Frontier"
     },
@@ -737,7 +744,7 @@
         "host": "coinbase.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Crypto & Prediction Markets"
     },
@@ -848,8 +855,8 @@
     {
       "host": "okx.com",
       "verdict": {
-        "surface_verdict": "CLASSICAL_EXPOSED",
-        "https_pqc_ready": false,
+        "surface_verdict": "HTTPS_ONLY_PQC_READY",
+        "https_pqc_ready": true,
         "ssh_reachable": false,
         "ssh_pqc_ready": false,
         "inversion_note": null
@@ -857,18 +864,18 @@
       "https": {
         "host": "okx.com",
         "port": 443,
-        "server_supports_pqc_hybrid": false,
+        "server_supports_pqc_hybrid": true,
         "local_openssl_negotiated_pqc": false,
         "raw_pqc_probe": {
           "is_hello_retry_request": true,
           "cipher_id": "0x1301",
-          "selected_group_id": "0x001d",
-          "selected_group": "X25519",
-          "server_supports_pqc_hybrid": false
+          "selected_group_id": "0x11ec",
+          "selected_group": "X25519MLKEM768",
+          "server_supports_pqc_hybrid": true
         },
         "pq_groups": {
-          "X25519MLKEM768": false,
-          "SecP256r1MLKEM768": false,
+          "X25519MLKEM768": true,
+          "SecP256r1MLKEM768": true,
           "SecP384r1MLKEM1024": false,
           "MLKEM768": false,
           "MLKEM1024": false
@@ -887,7 +894,7 @@
           "pki_agility": "MODERATE_<=200D"
         },
         "method": "raw_tls13_plus_openssl",
-        "posture": "TLS13_CLASSICAL_ONLY"
+        "posture": "PQC_HYBRID_READY"
       },
       "ssh": {
         "host": "okx.com",
@@ -984,9 +991,9 @@
           "pubkey_alg": "id-ecPublicKey",
           "pubkey_bits": 256,
           "curve": "prime256v1",
-          "sig_alg": "ecdsa-with-SHA256",
-          "not_before": "Dec 12 15:03:17 2026 GMT",
-          "not_after": "Feb 10 14:02:12 2027 GMT",
+          "sig_alg": "ecdsa-with-SHA384",
+          "not_before": "Dec 25 21:33:19 2026 GMT",
+          "not_after": "Feb 23 20:32:37 2027 GMT",
           "validity_days": 60.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
@@ -997,7 +1004,7 @@
         "host": "polymarket.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Crypto & Prediction Markets"
     },
@@ -1101,7 +1108,7 @@
         "host": "etherscan.io",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Crypto & Prediction Markets"
     },
@@ -1153,7 +1160,7 @@
         "host": "ledger.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Crypto & Prediction Markets"
     },
@@ -1205,7 +1212,7 @@
         "host": "uniswap.org",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Crypto & Prediction Markets"
     },
@@ -1257,7 +1264,7 @@
         "host": "cloudflare.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Cloud & Dev Infra"
     },
@@ -1460,7 +1467,7 @@
         "host": "aws.amazon.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Cloud & Dev Infra"
     },
@@ -1512,7 +1519,7 @@
         "host": "cloud.google.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Cloud & Dev Infra"
     },
@@ -1564,7 +1571,7 @@
         "host": "azure.microsoft.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Cloud & Dev Infra"
     },
@@ -1722,7 +1729,7 @@
         "host": "fastly.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Cloud & Dev Infra"
     },
@@ -1774,7 +1781,7 @@
         "host": "npmjs.org",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Cloud & Dev Infra"
     },
@@ -1826,7 +1833,7 @@
         "host": "google.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Big Tech & Social"
     },
@@ -1878,7 +1885,7 @@
         "host": "apple.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Big Tech & Social"
     },
@@ -1930,7 +1937,7 @@
         "host": "microsoft.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Big Tech & Social"
     },
@@ -1970,8 +1977,8 @@
           "pubkey_bits": 2048,
           "curve": null,
           "sig_alg": "sha256WithRSAEncryption",
-          "not_before": "Oct  3 00:00:00 2026 GMT",
-          "not_after": "Jan  1 23:59:59 2027 GMT",
+          "not_before": "Oct  4 00:00:00 2026 GMT",
+          "not_after": "Jan  2 23:59:59 2027 GMT",
           "validity_days": 91.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
@@ -1982,7 +1989,7 @@
         "host": "meta.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Big Tech & Social"
     },
@@ -2087,7 +2094,7 @@
         "host": "reddit.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Big Tech & Social"
     },
@@ -2139,7 +2146,7 @@
         "host": "news.ycombinator.com",
         "port": 22,
         "reachable": false,
-        "error": "OSError: [Errno 101] Network is unreachable"
+        "error": "TimeoutError: timed out"
       },
       "category": "Big Tech & Social"
     },
@@ -2178,10 +2185,10 @@
           "pubkey_alg": "id-ecPublicKey",
           "pubkey_bits": 256,
           "curve": "prime256v1",
-          "sig_alg": "ecdsa-with-SHA256",
-          "not_before": "Oct 27 05:42:41 2026 GMT",
-          "not_after": "Jan 25 06:42:35 2027 GMT",
-          "validity_days": 90.0,
+          "sig_alg": "ecdsa-with-SHA384",
+          "not_before": "Dec 25 08:31:02 2026 GMT",
+          "not_after": "Feb 23 07:30:58 2027 GMT",
+          "validity_days": 60.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
         "method": "raw_tls13_plus_openssl",
@@ -2485,8 +2492,7 @@
         },
         "protocol": "TLSv1.3",
         "cipher": "TLS_AES_128_GCM_SHA256",
-        "server_temp_key": "X25519, 253 bits",
-        "peer_sig_type": "RSA-PSS",
+        "peer_sig_type": "rsa_pss_rsae_sha256",
         "peer_signing_digest": "SHA256",
         "leaf_cert": {
           "pubkey_alg": "rsaEncryption",
