@@ -624,6 +624,23 @@
       font-size: 12px;
       color: #e6edf3;
     }
+    .bulk-bar {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      color: #b7c2cf;
+    }
+    .bulk-bar p { margin: 0 0 8px; line-height: 1.5; }
+    .bulk-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
   </style>
 </head>
 <body>
@@ -776,7 +793,8 @@
             <a class="mcp-badge" href="https://registry.modelcontextprotocol.io/?search=io.github.R7lab%2Fpqc-radar" target="_blank" rel="noopener">Official MCP Registry: <code>io.github.R7lab/pqc-radar</code></a>
             <a class="mcp-badge" href="https://glama.ai/mcp/connectors/io.github.R7lab/pqc-radar" target="_blank" rel="noopener">Glama Connector</a>
             <a class="mcp-badge" href="https://pqc.r7ai.xyz/api/mcp" target="_blank" rel="noopener">MCP Spec</a>
-            <a class="mcp-badge" href="https://pqc.r7ai.xyz/.well-known/x402" target="_blank" rel="noopener">x402 Bulk API ($0.01 / 25 hosts)</a>
+            <a class="mcp-badge" href="https://www.x402scan.com/server/53de2b8c-5993-48a5-943d-6d1c61f88dad" target="_blank" rel="noopener">x402scan ($0.01 / 25 hosts)</a>
+            <a class="mcp-badge" href="https://apify.com/r7lab/pqc-tls-ssh-auditor" target="_blank" rel="noopener">Apify Actor ($1.00/1K)</a>
           </div>
         </div>
         <p class="mcp-desc">
@@ -785,7 +803,9 @@
           <code>https://pqc.r7ai.xyz/api/mcp</code> — zero signup, 30 free tool calls/hour. Need internal VPC auditing? Run
           <code>docker run -i --rm ghcr.io/r7lab/pqc-radar:latest --allow-private</code>. Need high-volume external scans?
           Call zero-rate-limit <a href="https://pqc.r7ai.xyz/.well-known/x402" target="_blank" rel="noopener"><code>POST /api/v1/audit-batch</code></a>
-          ($0.01 Base/Polygon USDC via x402 for up to 25 hosts) or run bulk fleet jobs ($1.00/1K domains) on
+          ($0.01 Base/Polygon USDC via PayAI x402 v2 for up to 25 hosts, listed on
+          <a href="https://www.x402scan.com/server/53de2b8c-5993-48a5-943d-6d1c61f88dad" target="_blank" rel="noopener">x402scan</a>)
+          or run bulk fleet jobs ($1.00/1K domains) on
           <a href="https://apify.com/r7lab/pqc-tls-ssh-auditor" target="_blank" rel="noopener">Apify Store</a>.
         </p>
         <div class="mcp-grid">
@@ -802,6 +822,18 @@
               <button type="button" class="btn btn-ghost" id="copyMcpJsonBtn">Copy JSON</button>
             </div>
             <div class="code-box mcp-code" id="mcpJsonSnippet">{"mcpServers":{"pqc-radar":{"url":"https://pqc.r7ai.xyz/api/mcp"}}}</div>
+          </div>
+        </div>
+        <div class="bulk-bar" id="bulk-audits">
+          <p>
+            <strong>Bulk Fleet Audits &amp; 1-Click Cloud Presets:</strong> Run scheduled multi-domain sweeps using the same 256MB pure-Python RFC 8446 wire engine on Apify Pay-Per-Event ($1.00/1K domains) or pay-per-batch via PayAI x402 v2 ($0.01 USDC for up to 25 hosts, no account or API key required).
+          </p>
+          <div class="bulk-links">
+            <a class="mcp-badge" href="https://apify.com/r7lab/pqc-tls-ssh-auditor" target="_blank" rel="noopener">Apify Actor ($1.00/1K)</a>
+            <a class="mcp-badge" href="https://apify.com/r7lab/pqc-tls-ssh-auditor/cnsa-2-ml-kem-compliance-scanner" target="_blank" rel="noopener">CNSA 2.0 ML-KEM Compliance Scanner</a>
+            <a class="mcp-badge" href="https://apify.com/r7lab/pqc-tls-ssh-auditor/ssl-tls-cert-expiry-bulk-checker" target="_blank" rel="noopener">SSL/TLS Cert Expiry Bulk Checker</a>
+            <a class="mcp-badge" href="https://apify.com/r7lab/pqc-tls-ssh-auditor/ai-cloud-pqc-security-benchmark" target="_blank" rel="noopener">AI Cloud PQC Security Benchmark</a>
+            <a class="mcp-badge" href="https://www.x402scan.com/server/53de2b8c-5993-48a5-943d-6d1c61f88dad" target="_blank" rel="noopener">x402 v2 Batch API ($0.01 USDC / 25 hosts)</a>
           </div>
         </div>
       </div>
@@ -906,7 +938,7 @@
 
     <div class="footer">
       <span id="metaStamp">Captured: —</span>
-      <span>More by R7Lab: <a href="https://r7ai.xyz/geo">GEO/AEO</a> · <a href="https://r7ai.xyz/arb">PM Arb</a> · <a href="https://r7ai.xyz/mrr">MRR Deals</a> · <a href="https://r7ai.xyz/kimchi">Kimchi</a> · <a href="https://r7ai.xyz/ext">Ext Audit</a> · <a href="https://r7ai.xyz/yc">YC Intel</a> · <a href="https://r7ai.xyz/mcp">Live MCP</a> · <a href="https://glama.ai/mcp/connectors/io.github.R7lab/pqc-radar" target="_blank" rel="noopener">Glama MCP</a> · <a href="https://github.com/R7lab/r7lab-mcp-actors" target="_blank" rel="noopener">MCP Hub</a> · <a href="https://apify.com/r7lab" target="_blank" rel="noopener">Apify Store</a> · <a href="https://github.com/R7lab/pqc-radar" target="_blank" rel="noopener">MIT CLI &amp; Action</a></span>
+      <span>More by R7Lab: <a href="https://r7ai.xyz/geo">GEO/AEO</a> · <a href="https://r7ai.xyz/arb">PM Arb</a> · <a href="https://r7ai.xyz/mrr">MRR Deals</a> · <a href="https://r7ai.xyz/kimchi">Kimchi</a> · <a href="https://r7ai.xyz/ext">Ext Audit</a> · <a href="https://r7ai.xyz/yc">YC Intel</a> · <a href="https://r7ai.xyz/mcp">Live MCP</a> · <a href="https://glama.ai/mcp/connectors/io.github.R7lab/pqc-radar" target="_blank" rel="noopener">Glama MCP</a> · <a href="https://github.com/R7lab/r7lab-mcp-actors" target="_blank" rel="noopener">MCP Hub</a> · <a href="https://apify.com/r7lab/pqc-tls-ssh-auditor" target="_blank" rel="noopener">Apify PPE</a> · <a href="https://www.x402scan.com/server/53de2b8c-5993-48a5-943d-6d1c61f88dad" target="_blank" rel="noopener">x402scan</a> · <a href="https://github.com/R7lab/pqc-radar" target="_blank" rel="noopener">MIT CLI &amp; Action</a></span>
     </div>
   </div>
 
@@ -1212,6 +1244,13 @@
           ${pqChips ? `<div class="badge-row">${pqChips}</div>` : ""}
           <div class="badge-row">
             <a class="btn-geo" href="${esc(geoAuditUrl)}" target="_blank" rel="noopener">Audit ${esc(h)} for /llms.txt, AI Crawlers &amp; GEO &rarr;</a>
+          </div>
+          <div class="badge-row muted mono" style="font-size:11.5px;">
+            <span>Bulk fleet scan:</span>
+            <a href="https://apify.com/r7lab/pqc-tls-ssh-auditor" target="_blank" rel="noopener">Apify ($1/1K)</a> ·
+            <a href="https://apify.com/r7lab/pqc-tls-ssh-auditor/cnsa-2-ml-kem-compliance-scanner" target="_blank" rel="noopener">CNSA 2.0</a> ·
+            <a href="https://apify.com/r7lab/pqc-tls-ssh-auditor/ssl-tls-cert-expiry-bulk-checker" target="_blank" rel="noopener">Cert Expiry</a> ·
+            <a href="https://www.x402scan.com/server/53de2b8c-5993-48a5-943d-6d1c61f88dad" target="_blank" rel="noopener">x402 Batch ($0.01/25 hosts)</a>
           </div>
           <div class="badge-row">
             <a href="${esc(referralUrl)}" target="_blank" rel="noopener"><img src="${esc(badgeUrl)}" alt="PQC badge for ${esc(h)}" height="24" /></a>

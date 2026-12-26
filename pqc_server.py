@@ -149,7 +149,22 @@ X402_PRICE_USD = "$0.01"
 X402_EIP712_EXTRA: dict[str, str] = {"name": "USD Coin", "version": "2"}
 X402_BATCH_MAX_HOSTS = 25
 X402_BATCH_PUBLIC_URL = "https://pqc.r7ai.xyz/api/v1/audit-batch"
+X402SCAN_PQC_URL = "https://www.x402scan.com/server/53de2b8c-5993-48a5-943d-6d1c61f88dad"
 APIFY_STORE_URL = "https://apify.com/r7lab/pqc-tls-ssh-auditor"
+APIFY_PQC_TASKS: tuple[tuple[str, str], ...] = (
+    (
+        "CNSA 2.0 ML-KEM Compliance Scanner",
+        "https://apify.com/r7lab/pqc-tls-ssh-auditor/cnsa-2-ml-kem-compliance-scanner",
+    ),
+    (
+        "SSL/TLS Cert Expiry Bulk Checker",
+        "https://apify.com/r7lab/pqc-tls-ssh-auditor/ssl-tls-cert-expiry-bulk-checker",
+    ),
+    (
+        "AI Cloud PQC Security Benchmark",
+        "https://apify.com/r7lab/pqc-tls-ssh-auditor/ai-cloud-pqc-security-benchmark",
+    ),
+)
 
 DEFAULT_FAVICON_ICO_B64 = (
     "AAABAAIAEBAAAAAAIAD7AgAAJgAAACAgAAAAACAAZwYAACEDAACJUE5HDQoaCgAAAA1JSERSAAAA"
@@ -2684,6 +2699,16 @@ def render_site_report_html(
       margin-bottom: 5px;
     }}
     .sib-cat {{ font-family: var(--mono); font-size: 11px; color: var(--muted); }}
+    .bulk-links {{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-family: var(--mono); font-size: 11.5px; }}
+    .bulk-pill {{
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 999px;
+      text-decoration: none;
+    }}
+    .bulk-pill:hover {{ border-color: var(--green); color: #34d399; text-decoration: none; }}
     .mono {{ font-family: var(--mono); }}
     .muted {{ color: var(--muted); }}
     footer {{
@@ -2821,6 +2846,24 @@ def render_site_report_html(
 
     <section class="panel">
       <div class="panel-title">
+        <span>Bulk Fleet Audits &amp; 1-Click Automation</span>
+        <span class="muted">Apify PPE $1.00/1K &middot; PayAI x402 $0.01 / 25 hosts</span>
+      </div>
+      <p style="margin:0;font-size:13.5px;color:#b7c2cf;">
+        Need scheduled RFC 8446 ML-KEM &amp; certificate expiry sweeps across 100+ domains beyond <code>{esc(host)}</code>?
+        Launch a 1-click preset on <a href="{esc(APIFY_STORE_URL)}" target="_blank" rel="noopener">Apify Store</a> ($1.00/1K domains)
+        or call the zero-account PayAI x402 v2 batch API ($0.01 USDC per 25 hosts on
+        <a href="{esc(X402SCAN_PQC_URL)}" target="_blank" rel="noopener">x402scan</a>).
+      </p>
+      <div class="bulk-links">
+        <a class="bulk-pill" href="{esc(APIFY_STORE_URL)}" target="_blank" rel="noopener">Apify Actor ($1.00/1K)</a>
+        {"".join(f'<a class="bulk-pill" href="{esc(t_url)}" target="_blank" rel="noopener">{esc(t_label)}</a>' for t_label, t_url in APIFY_PQC_TASKS)}
+        <a class="bulk-pill" href="{esc(X402SCAN_PQC_URL)}" target="_blank" rel="noopener">x402scan Batch API ($0.01 / 25 hosts)</a>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
         <span>Frequently Asked Questions: {esc(host)}</span>
         <span class="muted">Schema.org FAQPage</span>
       </div>
@@ -2846,7 +2889,7 @@ def render_site_report_html(
 
     <footer>
       <span>PQC-Radar by R7Lab &middot; Pure Python 3.12 RFC 8446 &sect;4.2.8 Wire Prober</span>
-      <span><a href="/">Leaderboard</a> &middot; <a href="https://r7ai.xyz/geo">GEO/AEO</a> &middot; <a href="https://r7ai.xyz/arb">PM Arb</a> &middot; <a href="https://r7ai.xyz/mrr">MRR Deals</a> &middot; <a href="https://r7ai.xyz/kimchi">Kimchi</a> &middot; <a href="https://r7ai.xyz/mcp">Live MCP</a> &middot; <a href="https://github.com/R7lab/pqc-radar" target="_blank" rel="noopener">GitHub</a></span>
+      <span><a href="/">Leaderboard</a> &middot; <a href="https://r7ai.xyz/geo">GEO/AEO</a> &middot; <a href="https://r7ai.xyz/arb">PM Arb</a> &middot; <a href="https://r7ai.xyz/mrr">MRR Deals</a> &middot; <a href="https://r7ai.xyz/kimchi">Kimchi</a> &middot; <a href="https://r7ai.xyz/mcp">Live MCP</a> &middot; <a href="{esc(APIFY_STORE_URL)}" target="_blank" rel="noopener">Apify PPE</a> &middot; <a href="{esc(X402SCAN_PQC_URL)}" target="_blank" rel="noopener">x402scan</a> &middot; <a href="https://github.com/R7lab/pqc-radar" target="_blank" rel="noopener">GitHub</a></span>
     </footer>
   </div>
   <script>
