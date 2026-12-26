@@ -44,9 +44,15 @@ Keep your production domains from silently regressing back to classical TLS 1.3 
 
 Supports optional `require-cnsa2: "true"` (NSA CNSA 2.0 `0x11ed`), `check-ssh: "true"`, and static repo scanning (`scan-path` + `max-hndl`), and writes a Markdown summary table straight to `$GITHUB_STEP_SUMMARY`.
 
-## Connect via MCP (Claude Code / Claude Desktop / Cursor)
+## Connect via MCP & Agent Skills (Claude Code / Claude Desktop / Cursor)
 
-PQC-Radar ships a zero-dependency **MCP (`2025-03-26`)** server supporting both **Remote Streamable-HTTP** and **Local Stdio / Docker** transports (Official MCP Registry: `io.github.R7lab/pqc-radar`).
+Install the [Agent Skill](skills/pqc-radar/SKILL.md) in one command across Claude Code, Cursor, Codex, and Windsurf:
+
+```bash
+npx skills add R7lab/pqc-radar
+```
+
+PQC-Radar also ships a zero-dependency **MCP (`2025-03-26`)** server supporting both **Remote Streamable-HTTP** and **Local Stdio / Docker** transports (Official MCP Registry: `io.github.R7lab/pqc-radar`).
 
 ### Option A — Remote Zero-Key MCP (`https://pqc.r7ai.xyz/api/mcp`)
 

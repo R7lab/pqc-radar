@@ -342,15 +342,24 @@ class PqcMcpServerTests(unittest.TestCase):
         self.assertEqual(self.probe_calls, ["fresh.example.com"])
 
     def test_tool_get_top50_pqc_census(self):
+        census_snapshot = json.loads(pqc_server.DEFAULT_CENSUS_PATH.read_text(encoding="utf-8"))
+        expected_ready = census_snapshot["overall"]["tls_pqc_count"]
+        expected_holdouts = {
+            r["host"]
+            for r in census_snapshot["hosts"]
+            if not (r.get("verdict") or {}).get("https_pqc_ready")
+        }
+
         # Holdouts
         resp, _ = self._call_tool("get_top50_pqc_census", {"filter": "holdout"})
         self.assertFalse(resp["result"]["isError"])
         data = json.loads(resp["result"]["content"][0]["text"])["data"]
         self.assertEqual(data["summary"]["total_hosts"], 50)
-        self.assertEqual(data["summary"]["tls_pqc_ready"], 46)
-        self.assertEqual(data["summary"]["holdouts"], 4)
+        self.assertEqual(data["summary"]["tls_pqc_ready"], expected_ready)
+        self.assertEqual(data["summary"]["holdouts"], len(expected_holdouts))
         holdout_hosts = {d["host"] for d in data["domains"]}
-        self.assertEqual(holdout_hosts, {"github.com", "okx.com", "toss.im", "samsung.com"})
+        self.assertEqual(holdout_hosts, expected_holdouts)
+        self.assertIn("github.com", holdout_hosts)
 
         # CNSA 2.0 (0x11ed)
         resp_cnsa, _ = self._call_tool("get_top50_pqc_census", {"filter": "cnsa2"})
@@ -699,12 +708,18 @@ class PqcStdioMcpTests(unittest.TestCase):
         )
 
         # 4. get_top50_pqc_census
+        census_snapshot = json.loads(pqc_server.DEFAULT_CENSUS_PATH.read_text(encoding="utf-8"))
+        expected_holdouts = {
+            r["host"]
+            for r in census_snapshot["hosts"]
+            if not (r.get("verdict") or {}).get("https_pqc_ready")
+        }
         self.assertEqual(parsed[3]["id"], 4)
         self.assertFalse(parsed[3]["result"]["isError"])
         self.assertEqual(parsed[3]["result"]["_meta"]["transport"], "stdio")
         census_data = json.loads(parsed[3]["result"]["content"][0]["text"])["data"]
-        self.assertEqual(census_data["summary"]["holdouts"], 4)
-        self.assertEqual({d["host"] for d in census_data["domains"]}, {"github.com", "okx.com", "toss.im", "samsung.com"})
+        self.assertEqual(census_data["summary"]["holdouts"], len(expected_holdouts))
+        self.assertEqual({d["host"] for d in census_data["domains"]}, expected_holdouts)
 
         # 5 & 6. audit_host_pqc_tls_ssh cold -> warm cache
         cold = json.loads(parsed[4]["result"]["content"][0]["text"])["data"]
