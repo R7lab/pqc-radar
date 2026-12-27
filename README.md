@@ -181,3 +181,10 @@ MIT — © 2026 R7lab
 - **AI Search Readiness (`GEO/AEO`, `/llms.txt`) + PQC TLS Live Auditor**: [https://r7ai.xyz/geo](https://r7ai.xyz/geo)
 - **Live Prediction Markets Arb Radar (`Kalshi × Polymarket × Manifold`)**: [https://r7ai.xyz/arb](https://r7ai.xyz/arb)
 - **R7Lab 256MB Apify MCP Tools**: [R7lab/r7lab-mcp-actors](https://github.com/R7lab/r7lab-mcp-actors)
+
+## Standalone Batch Pro Suite ($9 · Zero API Keys)
+
+Need concurrent 100-domain **PQC TLS 1.3 + AI Search (`/llms.txt` / 10 bots) + Chrome CRX3** audits exported to Markdown, CSV, and JSON — with zero external API keys or Docker required?
+
+- **[Website Security, PQC TLS and AI Search Pro Suite ($9 one-time)](https://agensi.io/skills/website-security-pqc-tls-and-ai-search-pro-suite)** — standalone pure Python 3 CLI bundle on Agensi
+- [Browse all 8 R7Lab Agent Skills (6 free + 2 Pro)](https://agensi.io/creators/r7lab)
