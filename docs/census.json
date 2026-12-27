@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-26T01:03:54Z",
+  "captured_at": "2026-12-27T01:03:39Z",
   "baseline_date": "2026-12-12T20:22:57Z",
   "total_hosts": 50,
   "overall": {
@@ -992,8 +992,8 @@
           "pubkey_bits": 256,
           "curve": "prime256v1",
           "sig_alg": "ecdsa-with-SHA384",
-          "not_before": "Dec 25 21:33:19 2026 GMT",
-          "not_after": "Feb 23 20:32:37 2027 GMT",
+          "not_before": "Dec 26 11:58:02 2026 GMT",
+          "not_after": "Feb 24 10:56:30 2027 GMT",
           "validity_days": 60.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
@@ -1977,8 +1977,8 @@
           "pubkey_bits": 2048,
           "curve": null,
           "sig_alg": "sha256WithRSAEncryption",
-          "not_before": "Oct  4 00:00:00 2026 GMT",
-          "not_after": "Jan  2 23:59:59 2027 GMT",
+          "not_before": "Oct  5 00:00:00 2026 GMT",
+          "not_after": "Jan  3 23:59:59 2027 GMT",
           "validity_days": 91.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
