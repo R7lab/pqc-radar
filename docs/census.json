@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-27T01:03:39Z",
+  "captured_at": "2026-12-28T01:12:50Z",
   "baseline_date": "2026-12-12T20:22:57Z",
   "total_hosts": 50,
   "overall": {
@@ -575,8 +575,8 @@
           "pubkey_bits": 2048,
           "curve": null,
           "sig_alg": "sha256WithRSAEncryption",
-          "not_before": "Oct 27 10:27:35 2026 GMT",
-          "not_after": "Jan 25 10:27:34 2027 GMT",
+          "not_before": "Dec 27 14:48:58 2026 GMT",
+          "not_after": "Mar 27 14:48:57 2027 GMT",
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
@@ -835,10 +835,10 @@
           "pubkey_alg": "id-ecPublicKey",
           "pubkey_bits": 256,
           "curve": "prime256v1",
-          "sig_alg": "ecdsa-with-SHA256",
-          "not_before": "Oct 28 19:50:47 2026 GMT",
-          "not_after": "Jan 26 20:50:45 2027 GMT",
-          "validity_days": 90.0,
+          "sig_alg": "ecdsa-with-SHA384",
+          "not_before": "Dec 27 04:35:41 2026 GMT",
+          "not_after": "Feb 25 03:35:32 2027 GMT",
+          "validity_days": 60.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
         "method": "raw_tls13_plus_openssl",
@@ -1303,9 +1303,9 @@
           "pubkey_alg": "id-ecPublicKey",
           "pubkey_bits": 256,
           "curve": "prime256v1",
-          "sig_alg": "ecdsa-with-SHA256",
-          "not_before": "Oct 30 00:00:00 2026 GMT",
-          "not_after": "Jan 27 23:59:59 2027 GMT",
+          "sig_alg": "ecdsa-with-SHA384",
+          "not_before": "Dec 27 23:42:10 2026 GMT",
+          "not_after": "Mar 27 23:42:09 2027 GMT",
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
@@ -1977,8 +1977,8 @@
           "pubkey_bits": 2048,
           "curve": null,
           "sig_alg": "sha256WithRSAEncryption",
-          "not_before": "Oct  5 00:00:00 2026 GMT",
-          "not_after": "Jan  3 23:59:59 2027 GMT",
+          "not_before": "Oct  6 00:00:00 2026 GMT",
+          "not_after": "Jan  4 23:59:59 2027 GMT",
           "validity_days": 91.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
