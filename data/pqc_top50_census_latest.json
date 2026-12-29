@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-28T01:12:50Z",
+  "captured_at": "2026-12-29T01:53:00Z",
   "baseline_date": "2026-12-12T20:22:57Z",
   "total_hosts": 50,
   "overall": {
@@ -1977,8 +1977,8 @@
           "pubkey_bits": 2048,
           "curve": null,
           "sig_alg": "sha256WithRSAEncryption",
-          "not_before": "Oct  6 00:00:00 2026 GMT",
-          "not_after": "Jan  4 23:59:59 2027 GMT",
+          "not_before": "Oct  7 00:00:00 2026 GMT",
+          "not_after": "Jan  5 23:59:59 2027 GMT",
           "validity_days": 91.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
