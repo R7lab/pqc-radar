@@ -1007,5 +1007,239 @@ class PqcServerTests(unittest.TestCase):
                 srv.server_close()
 
 
+    def test_top100_leaderboard_snapshot_schema(self):
+        snap_path = pqc_server.DEFAULT_LEADERBOARD_PATH
+        self.assertTrue(snap_path.exists(), f"Expected live snapshot at {snap_path}")
+        snap = json.loads(snap_path.read_text(encoding="utf-8"))
+        for key in ("scanned_at", "total_domains", "overall_adoption_pct", "summary", "categories", "domains"):
+            self.assertIn(key, snap)
+        domains = snap["domains"]
+        categories = snap["categories"]
+        self.assertEqual(len(domains), 100)
+        self.assertEqual(snap["total_domains"], 100)
+        self.assertEqual(len(categories), 5)
+        self.assertEqual(sum(c["total"] for c in categories), 100)
+
+        seen_domains: set[str] = set()
+        for row in domains:
+            for field in ("domain", "category", "category_id", "reachable", "pqc_ready", "group", "tls_version", "latency_ms", "error"):
+                self.assertIn(field, row)
+            self.assertNotIn(row["domain"], seen_domains)
+            seen_domains.add(row["domain"])
+            if row["reachable"]:
+                self.assertIsNone(row["error"])
+                self.assertIsNotNone(row["group"])
+            if row["pqc_ready"]:
+                self.assertTrue(row["reachable"])
+
+        summary = snap["summary"]
+        expected_pqc = sum(1 for r in domains if r["pqc_ready"])
+        self.assertEqual(summary["pqc_ready_count"], expected_pqc)
+        self.assertAlmostEqual(summary["overall_adoption_pct"], round(100.0 * expected_pqc / 100, 1), places=1)
+        for cat in categories:
+            cat_rows = [r for r in domains if r["category_id"] == cat["id"]]
+            self.assertEqual(cat["total"], len(cat_rows))
+            self.assertEqual(cat["pqc_ready_count"], sum(1 for r in cat_rows if r["pqc_ready"]))
+
+    def test_leaderboard_api_html_mtime_reload_and_home_nav(self):
+        os.environ["PQC_QUIET"] = "1"
+        sample_v1 = {
+            "title": "The 2027 Post-Quantum TLS Readiness Index",
+            "scanned_at": "2026-12-30T17:16:00Z",
+            "total_domains": 3,
+            "overall_adoption_pct": 66.7,
+            "summary": {
+                "total": 3,
+                "reachable": 3,
+                "unreachable": 0,
+                "pqc_ready_count": 2,
+                "classical_count": 1,
+                "overall_adoption_pct": 66.7,
+                "reachable_adoption_pct": 66.7,
+                "pq_group_counts": {
+                    "X25519MLKEM768": 2,
+                    "SecP256r1MLKEM768": 1,
+                    "SecP384r1MLKEM1024": 0,
+                    "MLKEM768": 0,
+                    "MLKEM1024": 0,
+                },
+                "negotiated_group_counts": {"X25519MLKEM768": 2, "X25519": 1},
+                "median_latency_ms": 24.5,
+            },
+            "categories": [
+                {
+                    "id": "ai-labs",
+                    "name": "AI Labs & Models",
+                    "total": 1,
+                    "reachable": 1,
+                    "unreachable": 0,
+                    "pqc_ready_count": 1,
+                    "classical_count": 0,
+                    "adoption_pct": 100.0,
+                    "reachable_adoption_pct": 100.0,
+                    "passes": ["openai.com"],
+                    "fails": [],
+                    "unreachable_domains": [],
+                },
+                {
+                    "id": "big-tech",
+                    "name": "Big Tech & Web Platforms",
+                    "total": 2,
+                    "reachable": 2,
+                    "unreachable": 0,
+                    "pqc_ready_count": 1,
+                    "classical_count": 1,
+                    "adoption_pct": 50.0,
+                    "reachable_adoption_pct": 50.0,
+                    "passes": ["aws.amazon.com"],
+                    "fails": ["amazon.com"],
+                    "unreachable_domains": [],
+                },
+            ],
+            "domains": [
+                {
+                    "domain": "openai.com",
+                    "badge_host": "openai.com",
+                    "category": "AI Labs & Models",
+                    "category_id": "ai-labs",
+                    "reachable": True,
+                    "pqc_ready": True,
+                    "group": "X25519MLKEM768",
+                    "group_id": "0x11ec",
+                    "pq_groups": {"X25519MLKEM768": True, "SecP256r1MLKEM768": False, "SecP384r1MLKEM1024": False, "MLKEM768": False, "MLKEM1024": False},
+                    "pq_groups_supported": ["X25519MLKEM768"],
+                    "tls_version": "TLSv1.3",
+                    "cipher": "TLS_AES_256_GCM_SHA384",
+                    "posture": "PQC_HYBRID_READY",
+                    "latency_ms": 14.2,
+                    "error": None,
+                },
+                {
+                    "domain": "aws.amazon.com",
+                    "badge_host": "aws.amazon.com",
+                    "category": "Big Tech & Web Platforms",
+                    "category_id": "big-tech",
+                    "reachable": True,
+                    "pqc_ready": True,
+                    "group": "X25519MLKEM768",
+                    "group_id": "0x11ec",
+                    "pq_groups": {"X25519MLKEM768": True, "SecP256r1MLKEM768": True, "SecP384r1MLKEM1024": False, "MLKEM768": False, "MLKEM1024": False},
+                    "pq_groups_supported": ["X25519MLKEM768", "SecP256r1MLKEM768"],
+                    "tls_version": "TLSv1.3",
+                    "cipher": "TLS_AES_256_GCM_SHA384",
+                    "posture": "PQC_HYBRID_READY",
+                    "latency_ms": 24.5,
+                    "error": None,
+                },
+                {
+                    "domain": "amazon.com",
+                    "badge_host": "amazon.com",
+                    "category": "Big Tech & Web Platforms",
+                    "category_id": "big-tech",
+                    "reachable": True,
+                    "pqc_ready": False,
+                    "group": "X25519",
+                    "group_id": "0x001d",
+                    "pq_groups": {"X25519MLKEM768": False, "SecP256r1MLKEM768": False, "SecP384r1MLKEM1024": False, "MLKEM768": False, "MLKEM1024": False},
+                    "pq_groups_supported": [],
+                    "tls_version": "TLSv1.3",
+                    "cipher": "TLS_AES_256_GCM_SHA384",
+                    "posture": "TLS13_CLASSICAL_ONLY",
+                    "latency_ms": 48.1,
+                    "error": None,
+                },
+            ],
+        }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            census_path = tmp_path / "census.json"
+            census_path.write_text(json.dumps({"overall": {}, "hosts": []}), encoding="utf-8")
+            lb_path = tmp_path / "leaderboard.json"
+            lb_path.write_text(json.dumps(sample_v1), encoding="utf-8")
+            db_path = tmp_path / "telemetry.db"
+
+            srv = pqc_server.create_server(
+                host="127.0.0.1",
+                port=0,
+                web_index=pqc_server.DEFAULT_WEB_INDEX,
+                census_path=census_path,
+                leaderboard_path=lb_path,
+                telemetry_db=db_path,
+                prober=lambda *a, **k: {},
+                resolver=_fake_public_resolver,
+            )
+            port = srv.server_address[1]
+            t = threading.Thread(target=srv.serve_forever, daemon=True)
+            t.start()
+            try:
+                base = f"http://127.0.0.1:{port}"
+
+                # 1. Home page nav contains prominent Top-100 Index link -> /leaderboard
+                with urllib.request.urlopen(f"{base}/", timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    home_html = r.read().decode("utf-8")
+                    self.assertIn('href="/leaderboard"', home_html)
+                    self.assertIn("Top-100 Index", home_html)
+
+                # 2. GET /api/leaderboard returns JSON + Cache-Control: public, max-age=300
+                with urllib.request.urlopen(f"{base}/api/leaderboard", timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    self.assertIn("application/json", r.headers.get("Content-Type", ""))
+                    self.assertEqual(r.headers.get("Cache-Control"), "public, max-age=300")
+                    self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "*")
+                    api_data = json.loads(r.read().decode("utf-8"))
+                    self.assertEqual(api_data["summary"]["pqc_ready_count"], 2)
+                    self.assertEqual(len(api_data["domains"]), 3)
+
+                # 3. GET /leaderboard renders interactive dark-mode scorecard HTML
+                with urllib.request.urlopen(f"{base}/leaderboard", timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    self.assertIn("text/html", r.headers.get("Content-Type", ""))
+                    self.assertEqual(r.headers.get("Cache-Control"), "public, max-age=300")
+                    lb_html = r.read().decode("utf-8")
+                    self.assertIn("2027 Post-Quantum TLS Readiness Index", lb_html)
+                    self.assertIn("2/3", lb_html)
+                    self.assertIn("X25519MLKEM768", lb_html)
+                    self.assertIn("amazon.com", lb_html)
+                    self.assertIn("/?host=amazon.com", lb_html)
+                    self.assertIn('data-md-host="openai.com"', lb_html)
+                    self.assertIn("/badge/openai.com.svg", lb_html)
+                    self.assertIn("https://pqc.r7ai.xyz/mcp", lb_html)
+                    self.assertIn("R7lab/pqc-radar@v1", lb_html)
+                    self.assertIn("https://github.com/R7lab/pqc-radar", lb_html)
+
+                # 4. Auto-reload when snapshot file mtime changes (no server restart!)
+                sample_v2 = json.loads(json.dumps(sample_v1))
+                sample_v2["scanned_at"] = "2026-12-30T18:00:00Z"
+                sample_v2["summary"]["pqc_ready_count"] = 3
+                sample_v2["summary"]["classical_count"] = 0
+                sample_v2["summary"]["overall_adoption_pct"] = 100.0
+                sample_v2["domains"][2]["pqc_ready"] = True
+                sample_v2["domains"][2]["group"] = "X25519MLKEM768"
+                lb_path.write_text(json.dumps(sample_v2), encoding="utf-8")
+                st = lb_path.stat()
+                os.utime(lb_path, ns=(st.st_atime_ns, st.st_mtime_ns + 5_000_000_000))
+
+                with urllib.request.urlopen(f"{base}/api/leaderboard", timeout=5) as r:
+                    api_v2 = json.loads(r.read().decode("utf-8"))
+                    self.assertEqual(api_v2["scanned_at"], "2026-12-30T18:00:00Z")
+                    self.assertEqual(api_v2["summary"]["pqc_ready_count"], 3)
+
+                with urllib.request.urlopen(f"{base}/leaderboard", timeout=5) as r:
+                    html_v2 = r.read().decode("utf-8")
+                    self.assertIn("3/3", html_v2)
+                    self.assertIn("100%", html_v2)
+
+                # 5. Missing snapshot returns clean 404
+                lb_path.unlink()
+                with self.assertRaises(urllib.error.HTTPError) as ctx404:
+                    urllib.request.urlopen(f"{base}/api/leaderboard", timeout=5)
+                self.assertEqual(ctx404.exception.code, 404)
+            finally:
+                srv.shutdown()
+                srv.server_close()
+
+
 if __name__ == "__main__":
     unittest.main()

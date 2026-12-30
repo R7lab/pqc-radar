@@ -1,0 +1,3422 @@
+{
+  "title": "The 2027 Post-Quantum TLS Readiness Index",
+  "subtitle": "Top 100 AI, Developer, Cloud, Crypto & Big Tech Domains — Live RFC 8446 5-Group ML-KEM Handshake Audit",
+  "scanned_at": "2026-12-30T17:16:17Z",
+  "methodology": "RFC 8446 §4.2.8 empty-key_share TLS 1.3 ClientHello probing all 5 NIST ML-KEM groups (0x11ec, 0x11eb, 0x11ed, 0x0201, 0x0202) via pqc-radar pure-Python stdlib engine.",
+  "total_domains": 100,
+  "overall_adoption_pct": 94.0,
+  "summary": {
+    "total": 100,
+    "reachable": 100,
+    "unreachable": 0,
+    "pqc_ready_count": 94,
+    "classical_count": 6,
+    "overall_adoption_pct": 94.0,
+    "reachable_adoption_pct": 94.0,
+    "pq_group_counts": {
+      "X25519MLKEM768": 94,
+      "SecP256r1MLKEM768": 14,
+      "SecP384r1MLKEM1024": 1,
+      "MLKEM768": 0,
+      "MLKEM1024": 4
+    },
+    "negotiated_group_counts": {
+      "X25519MLKEM768": 93,
+      "X25519": 5,
+      "ECDH": 1,
+      "SecP256r1MLKEM768": 1
+    },
+    "median_latency_ms": 66.5
+  },
+  "categories": [
+    {
+      "id": "ai-labs",
+      "name": "AI Labs & Models",
+      "total": 20,
+      "reachable": 20,
+      "unreachable": 0,
+      "pqc_ready_count": 20,
+      "classical_count": 0,
+      "adoption_pct": 100.0,
+      "reachable_adoption_pct": 100.0,
+      "passes": [
+        "openai.com",
+        "api.openai.com",
+        "chatgpt.com",
+        "anthropic.com",
+        "claude.ai",
+        "api.anthropic.com",
+        "gemini.google.com",
+        "huggingface.co",
+        "perplexity.ai",
+        "x.ai",
+        "mistral.ai",
+        "deepseek.com",
+        "cohere.com",
+        "replicate.com",
+        "groq.com",
+        "together.ai",
+        "cursor.com",
+        "windsurf.com",
+        "midjourney.com",
+        "openrouter.ai"
+      ],
+      "fails": [],
+      "unreachable_domains": []
+    },
+    {
+      "id": "dev-infra",
+      "name": "Developer & Package Infra",
+      "total": 20,
+      "reachable": 20,
+      "unreachable": 0,
+      "pqc_ready_count": 18,
+      "classical_count": 2,
+      "adoption_pct": 90.0,
+      "reachable_adoption_pct": 90.0,
+      "passes": [
+        "gitlab.com",
+        "bitbucket.org",
+        "pypi.org",
+        "registry.npmjs.org",
+        "crates.io",
+        "hub.docker.com",
+        "vercel.com",
+        "netlify.com",
+        "fly.io",
+        "render.com",
+        "railway.com",
+        "supabase.com",
+        "neon.tech",
+        "linear.app",
+        "figma.com",
+        "notion.so",
+        "stackoverflow.com",
+        "news.ycombinator.com"
+      ],
+      "fails": [
+        "github.com",
+        "api.github.com"
+      ],
+      "unreachable_domains": []
+    },
+    {
+      "id": "cloud-security",
+      "name": "Cloud, CDN & Security",
+      "total": 20,
+      "reachable": 20,
+      "unreachable": 0,
+      "pqc_ready_count": 19,
+      "classical_count": 1,
+      "adoption_pct": 95.0,
+      "reachable_adoption_pct": 95.0,
+      "passes": [
+        "cloudflare.com",
+        "1.1.1.1",
+        "aws.amazon.com",
+        "cloud.google.com",
+        "azure.microsoft.com",
+        "fastly.com",
+        "akamai.com",
+        "digitalocean.com",
+        "tailscale.com",
+        "1password.com",
+        "bitwarden.com",
+        "okta.com",
+        "auth0.com",
+        "snyk.io",
+        "datadoghq.com",
+        "sentry.io",
+        "letsencrypt.org",
+        "signal.org",
+        "proton.me"
+      ],
+      "fails": [
+        "hetzner.com"
+      ],
+      "unreachable_domains": []
+    },
+    {
+      "id": "crypto-fintech",
+      "name": "Crypto, Chains & Fintech",
+      "total": 20,
+      "reachable": 20,
+      "unreachable": 0,
+      "pqc_ready_count": 19,
+      "classical_count": 1,
+      "adoption_pct": 95.0,
+      "reachable_adoption_pct": 95.0,
+      "passes": [
+        "stripe.com",
+        "api.stripe.com",
+        "coinbase.com",
+        "binance.com",
+        "kraken.com",
+        "okx.com",
+        "stellar.org",
+        "solana.com",
+        "ethereum.org",
+        "base.org",
+        "uniswap.org",
+        "aave.com",
+        "alchemy.com",
+        "infura.io",
+        "phantom.app",
+        "metamask.io",
+        "paypal.com",
+        "wise.com",
+        "robinhood.com"
+      ],
+      "fails": [
+        "horizon.stellar.org"
+      ],
+      "unreachable_domains": []
+    },
+    {
+      "id": "big-tech",
+      "name": "Big Tech & Web Platforms",
+      "total": 20,
+      "reachable": 20,
+      "unreachable": 0,
+      "pqc_ready_count": 18,
+      "classical_count": 2,
+      "adoption_pct": 90.0,
+      "reachable_adoption_pct": 90.0,
+      "passes": [
+        "google.com",
+        "apple.com",
+        "microsoft.com",
+        "meta.com",
+        "x.com",
+        "reddit.com",
+        "discord.com",
+        "slack.com",
+        "zoom.us",
+        "linkedin.com",
+        "youtube.com",
+        "wikipedia.org",
+        "bbc.com",
+        "nytimes.com",
+        "shopify.com",
+        "airbnb.com",
+        "uber.com",
+        "r7ai.xyz"
+      ],
+      "fails": [
+        "amazon.com",
+        "netflix.com"
+      ],
+      "unreachable_domains": []
+    }
+  ],
+  "domains": [
+    {
+      "domain": "openai.com",
+      "badge_host": "openai.com",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 14.7,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "api.openai.com",
+      "badge_host": "api.openai.com",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 13.4,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "chatgpt.com",
+      "badge_host": "chatgpt.com",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 12.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "anthropic.com",
+      "badge_host": "anthropic.com",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 14.6,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "claude.ai",
+      "badge_host": "claude.ai",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 12.2,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "api.anthropic.com",
+      "badge_host": "api.anthropic.com",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 10.6,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "gemini.google.com",
+      "badge_host": "gemini.google.com",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": true
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "MLKEM1024"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 77.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 84.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "huggingface.co",
+      "badge_host": "huggingface.co",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": true,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "SecP256r1MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 77.3,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 198.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "perplexity.ai",
+      "badge_host": "perplexity.ai",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 15.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 60.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "x.ai",
+      "badge_host": "x.ai",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 11.8,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 60.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "mistral.ai",
+      "badge_host": "mistral.ai",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 10.5,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "deepseek.com",
+      "badge_host": "deepseek.com",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": true,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "SecP256r1MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 136.6,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 198.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "cohere.com",
+      "badge_host": "cohere.com",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 68.0,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 384,
+        "curve": "secp384r1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "replicate.com",
+      "badge_host": "replicate.com",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 12.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 60.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "groq.com",
+      "badge_host": "groq.com",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 67.2,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "together.ai",
+      "badge_host": "together.ai",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 18.5,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 60.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "cursor.com",
+      "badge_host": "cursor.com",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 66.3,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "windsurf.com",
+      "badge_host": "windsurf.com",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 129.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 384,
+        "curve": "secp384r1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "midjourney.com",
+      "badge_host": "midjourney.com",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 10.7,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 60.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "openrouter.ai",
+      "badge_host": "openrouter.ai",
+      "category": "AI Labs & Models",
+      "category_id": "ai-labs",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 6.7,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 60.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "github.com",
+      "badge_host": "github.com",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": false,
+      "group": "X25519",
+      "group_id": "0x001d",
+      "pq_groups": {
+        "X25519MLKEM768": false,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "TLS13_CLASSICAL_ONLY",
+      "latency_ms": 6.5,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "api.github.com",
+      "badge_host": "api.github.com",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": false,
+      "group": "X25519",
+      "group_id": "0x001d",
+      "pq_groups": {
+        "X25519MLKEM768": false,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "TLS13_CLASSICAL_ONLY",
+      "latency_ms": 6.7,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "gitlab.com",
+      "badge_host": "gitlab.com",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 7.1,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "bitbucket.org",
+      "badge_host": "bitbucket.org",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 388.8,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 384,
+        "curve": "secp384r1",
+        "validity_days": 198.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "pypi.org",
+      "badge_host": "pypi.org",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 69.5,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "registry.npmjs.org",
+      "badge_host": "registry.npmjs.org",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 7.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 60.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "crates.io",
+      "badge_host": "crates.io",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 68.8,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 397.0,
+        "pki_agility": "LEGACY_>200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "hub.docker.com",
+      "badge_host": "hub.docker.com",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 10.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 384,
+        "curve": "secp384r1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "vercel.com",
+      "badge_host": "vercel.com",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 63.0,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "netlify.com",
+      "badge_host": "netlify.com",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 152.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 365.0,
+        "pki_agility": "LEGACY_>200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "fly.io",
+      "badge_host": "fly.io",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 70.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 384,
+        "curve": "secp384r1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "render.com",
+      "badge_host": "render.com",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 10.0,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "railway.com",
+      "badge_host": "railway.com",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 68.1,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "supabase.com",
+      "badge_host": "supabase.com",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 65.3,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "neon.tech",
+      "badge_host": "neon.tech",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 10.9,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "linear.app",
+      "badge_host": "linear.app",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 11.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 60.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "figma.com",
+      "badge_host": "figma.com",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": true,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "SecP256r1MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 71.0,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 384,
+        "curve": "secp384r1",
+        "validity_days": 198.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "notion.so",
+      "badge_host": "notion.so",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 9.5,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "stackoverflow.com",
+      "badge_host": "stackoverflow.com",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 8.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 384,
+        "curve": "secp384r1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "news.ycombinator.com",
+      "badge_host": "news.ycombinator.com",
+      "category": "Developer & Package Infra",
+      "category_id": "dev-infra",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 279.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "cloudflare.com",
+      "badge_host": "cloudflare.com",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 8.1,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "1.1.1.1",
+      "badge_host": "one.one.one.one",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 16.8,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 384,
+        "curve": "secp384r1",
+        "validity_days": 198.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "aws.amazon.com",
+      "badge_host": "aws.amazon.com",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": true,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "SecP256r1MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 71.7,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 198.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "cloud.google.com",
+      "badge_host": "cloud.google.com",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": true
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "MLKEM1024"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 78.9,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 84.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "azure.microsoft.com",
+      "badge_host": "azure.microsoft.com",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 6.4,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 198.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "fastly.com",
+      "badge_host": "fastly.com",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 66.8,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 30.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "akamai.com",
+      "badge_host": "akamai.com",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 7.0,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "digitalocean.com",
+      "badge_host": "digitalocean.com",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 10.4,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "hetzner.com",
+      "badge_host": "hetzner.com",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": false,
+      "group": "X25519",
+      "group_id": "0x001d",
+      "pq_groups": {
+        "X25519MLKEM768": false,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "TLS13_CLASSICAL_ONLY",
+      "latency_ms": 838.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "tailscale.com",
+      "badge_host": "tailscale.com",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 68.9,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 384,
+        "curve": "secp384r1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "1password.com",
+      "badge_host": "1password.com",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 65.6,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "bitwarden.com",
+      "badge_host": "bitwarden.com",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 72.3,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "okta.com",
+      "badge_host": "okta.com",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": true,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "SecP256r1MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 76.3,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 198.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "auth0.com",
+      "badge_host": "auth0.com",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 7.8,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "snyk.io",
+      "badge_host": "snyk.io",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 6.3,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "datadoghq.com",
+      "badge_host": "datadoghq.com",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": true,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "SecP256r1MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 74.5,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "sentry.io",
+      "badge_host": "sentry.io",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 107.3,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "letsencrypt.org",
+      "badge_host": "letsencrypt.org",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 172.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "signal.org",
+      "badge_host": "signal.org",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 9.9,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "proton.me",
+      "badge_host": "proton.me",
+      "category": "Cloud, CDN & Security",
+      "category_id": "cloud-security",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": true,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "SecP256r1MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 563.3,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 4096,
+        "curve": null,
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "stripe.com",
+      "badge_host": "stripe.com",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 124.7,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "api.stripe.com",
+      "badge_host": "api.stripe.com",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 124.2,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "coinbase.com",
+      "badge_host": "coinbase.com",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 10.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "binance.com",
+      "badge_host": "binance.com",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": true,
+        "SecP384r1MLKEM1024": true,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "SecP256r1MLKEM768",
+        "SecP384r1MLKEM1024"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 74.0,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "kraken.com",
+      "badge_host": "kraken.com",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 9.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 60.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "okx.com",
+      "badge_host": "okx.com",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": true,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "SecP256r1MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 84.2,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "stellar.org",
+      "badge_host": "stellar.org",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 7.3,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "horizon.stellar.org",
+      "badge_host": "horizon.stellar.org",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": false,
+      "group": "ECDH",
+      "group_id": null,
+      "pq_groups": {
+        "X25519MLKEM768": false,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [],
+      "tls_version": "TLSv1.2",
+      "cipher": "ECDHE-RSA-AES128-GCM-SHA256",
+      "posture": "TLS12_LEGACY_ONLY",
+      "latency_ms": 1173.2,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "solana.com",
+      "badge_host": "solana.com",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 66.1,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "ethereum.org",
+      "badge_host": "ethereum.org",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 11.6,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 60.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "base.org",
+      "badge_host": "base.org",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 10.0,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "uniswap.org",
+      "badge_host": "uniswap.org",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": true,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "SecP256r1MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 382.5,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 198.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "aave.com",
+      "badge_host": "aave.com",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 8.5,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "alchemy.com",
+      "badge_host": "alchemy.com",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 9.3,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 60.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "infura.io",
+      "badge_host": "infura.io",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": true,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "SecP256r1MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 77.5,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 198.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "phantom.app",
+      "badge_host": "phantom.app",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 11.0,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 60.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "metamask.io",
+      "badge_host": "metamask.io",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 9.6,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "paypal.com",
+      "badge_host": "paypal.com",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 99.1,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "wise.com",
+      "badge_host": "wise.com",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 82.6,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "robinhood.com",
+      "badge_host": "robinhood.com",
+      "category": "Crypto, Chains & Fintech",
+      "category_id": "crypto-fintech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": true,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "SecP256r1MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 158.6,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 198.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "google.com",
+      "badge_host": "google.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": true
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "MLKEM1024"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 107.4,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 84.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "apple.com",
+      "badge_host": "apple.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 38.2,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 85.1,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "microsoft.com",
+      "badge_host": "microsoft.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "SecP256r1MLKEM768",
+      "group_id": "0x11eb",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": true,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "SecP256r1MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 91.7,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 100.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "amazon.com",
+      "badge_host": "amazon.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": false,
+      "group": "X25519",
+      "group_id": "0x001d",
+      "pq_groups": {
+        "X25519MLKEM768": false,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "TLS13_CLASSICAL_ONLY",
+      "latency_ms": 5472.8,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 198.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "meta.com",
+      "badge_host": "meta.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_CHACHA20_POLY1305_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 106.1,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 91.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "x.com",
+      "badge_host": "x.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 38.4,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "reddit.com",
+      "badge_host": "reddit.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 99.3,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 180.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "discord.com",
+      "badge_host": "discord.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 43.0,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 60.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "slack.com",
+      "badge_host": "slack.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": true,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "SecP256r1MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 197.2,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "zoom.us",
+      "badge_host": "zoom.us",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 45.8,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "linkedin.com",
+      "badge_host": "linkedin.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 139.7,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 183.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "youtube.com",
+      "badge_host": "youtube.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": true
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768",
+        "MLKEM1024"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 107.8,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 84.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "wikipedia.org",
+      "badge_host": "wikipedia.org",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 382.6,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "bbc.com",
+      "badge_host": "bbc.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 5142.3,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 155.8,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "nytimes.com",
+      "badge_host": "nytimes.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 102.0,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 199.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "shopify.com",
+      "badge_host": "shopify.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 45.0,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    },
+    {
+      "domain": "airbnb.com",
+      "badge_host": "airbnb.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 599.7,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 120.0,
+        "pki_agility": "MODERATE_<=200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "uber.com",
+      "badge_host": "uber.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 108.7,
+      "leaf_cert": {
+        "pubkey_alg": "rsaEncryption",
+        "pubkey_bits": 2048,
+        "curve": null,
+        "validity_days": 367.0,
+        "pki_agility": "LEGACY_>200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "netflix.com",
+      "badge_host": "netflix.com",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": false,
+      "group": "X25519",
+      "group_id": "0x001d",
+      "pq_groups": {
+        "X25519MLKEM768": false,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "posture": "TLS13_CLASSICAL_ONLY",
+      "latency_ms": 221.6,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 365.9,
+        "pki_agility": "LEGACY_>200D"
+      },
+      "error": null
+    },
+    {
+      "domain": "r7ai.xyz",
+      "badge_host": "r7ai.xyz",
+      "category": "Big Tech & Web Platforms",
+      "category_id": "big-tech",
+      "reachable": true,
+      "pqc_ready": true,
+      "group": "X25519MLKEM768",
+      "group_id": "0x11ec",
+      "pq_groups": {
+        "X25519MLKEM768": true,
+        "SecP256r1MLKEM768": false,
+        "SecP384r1MLKEM1024": false,
+        "MLKEM768": false,
+        "MLKEM1024": false
+      },
+      "pq_groups_supported": [
+        "X25519MLKEM768"
+      ],
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "posture": "PQC_HYBRID_READY",
+      "latency_ms": 67.0,
+      "leaf_cert": {
+        "pubkey_alg": "id-ecPublicKey",
+        "pubkey_bits": 256,
+        "curve": "prime256v1",
+        "validity_days": 90.0,
+        "pki_agility": "HIGH_AUTOMATED_<=90D"
+      },
+      "error": null
+    }
+  ],
+  "scan_duration_s": 18.6
+}
