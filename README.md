@@ -6,12 +6,13 @@
 
 **English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-![PQC-Radar Top-50 5-Group Post-Quantum TLS 1.3 Census](docs/social-card.svg)
+![The 2027 Post-Quantum TLS Readiness Index — Top 100 Tech Domains](assets/leaderboard-2027.png)
 
-**92.0% (46/50) of the Top 50 tech, AI, crypto, and finance sites already accept post-quantum TLS 1.3 (`X25519MLKEM768`, RFC 10024) — yet only `1/50` (`binance.com`) accepts NSA CNSA 2.0 `SecP384r1MLKEM1024`. Four zero-PQC holdouts remain, including `github.com` on HTTPS (while its SSH `:22` is already PQC).**
+**`94 / 100` (`94.0%`) of the Top 100 AI, Developer, Cloud, Crypto, and Big Tech domains already accept post-quantum TLS 1.3 (`X25519MLKEM768`, `0x11ec`), led by `20 / 20` (`100.0%`) across AI Labs & Models — yet only `1 / 100` (`binance.com`) accepts NSA CNSA 2.0 `SecP384r1MLKEM1024` (`0x11ed`). Six classical holdouts remain: `github.com`, `api.github.com`, `amazon.com`, `netflix.com`, `hetzner.com`, and `horizon.stellar.org` (the lone TLS 1.2 endpoint).**
 
-- **Live Leaderboard & Domain Prober**: [https://pqc.r7ai.xyz](https://pqc.r7ai.xyz) *(GitHub Pages mirror: [r7lab.github.io/pqc-radar](https://r7lab.github.io/pqc-radar/))*
-- **Zero Dependencies**: pure Python 3.12 stdlib RFC 8446 §4.2.8 empty-`key_share` TLS 1.3 `HelloRetryRequest` 5-group prober + SSH-2 `KEXINIT` wire prober.
+- **Live 2027 Top-100 Index**: [https://pqc.r7ai.xyz/leaderboard](https://pqc.r7ai.xyz/leaderboard) · **JSON API**: [`/api/leaderboard`](https://pqc.r7ai.xyz/api/leaderboard)
+- **Live Domain Prober & Badges**: [https://pqc.r7ai.xyz](https://pqc.r7ai.xyz) *(GitHub Pages mirror: [r7lab.github.io/pqc-radar](https://r7lab.github.io/pqc-radar/))*
+- **Zero Dependencies**: pure Python 3.12 stdlib RFC 8446 §4.2.8 empty-`key_share` TLS 1.3 `HelloRetryRequest` 5-group prober + SSH-2 `KEXINIT` wire prober (`100/100` reachable, `66.5 ms` median RTT, `18.6 s` full sweep).
 - **Honest Limits**: Measures public TLS 1.3 key-exchange groups, leaf certificate algorithm, and SSH `:22` `KEXINIT` only; internal endpoints, private repos, and future WebPKI post-quantum certificates/signatures are outside what an external wire scan can observe.
 
 - **40-Endpoint API / Registry Audit (Dec 24)**: [docs/api-infra-audit.md](docs/api-infra-audit.md) (`10/10` AI APIs PQC; GitHub core APIs `api.github.com`, `codeload.github.com`, `ghcr.io` & `api.etherscan.io` remain classical `X25519`; `www.okx.com` passes `0x11ec`; `registry-1.docker.io` adds CNSA 2.0 `0x11ed`).
@@ -54,15 +55,15 @@ npx skills add R7lab/pqc-radar
 
 PQC-Radar also ships a zero-dependency **MCP (`2025-03-26`)** server supporting both **Remote Streamable-HTTP** and **Local Stdio / Docker** transports (Official MCP Registry: `io.github.R7lab/pqc-radar`).
 
-### Option A — Remote Zero-Key MCP (`https://pqc.r7ai.xyz/api/mcp`)
+### Option A — Remote Zero-Key MCP (`https://pqc.r7ai.xyz/mcp`)
 
-Connect instantly without installing anything (30 free tool calls/hour per IP, zero API key required):
+Connect instantly without installing anything (30 free tool calls/hour per IP, zero API key required; alias `/api/mcp` also supported):
 
 ```json
 {
   "mcpServers": {
     "pqc-radar": {
-      "url": "https://pqc.r7ai.xyz/api/mcp",
+      "url": "https://pqc.r7ai.xyz/mcp",
       "transport": "streamable-http"
     }
   }
@@ -126,27 +127,31 @@ curl -i -X POST https://pqc.r7ai.xyz/api/v1/audit-batch \
   -d '{"hosts":["cloudflare.com","github.com","binance.com"],"min_cert_days":14}'
 ```
 
-## 5-Group Post-Quantum TLS 1.3 Matrix (Top 50, `2026-12-24`)
+## 2027 Top-100 Post-Quantum TLS Readiness Index (`2026-12-30T17:16:17Z`)
 
-| TLS 1.3 Group | Codepoint | Supported | Notable Findings |
-|---|---|---:|---|
-| **`X25519MLKEM768`** (RFC 10024) | `0x11ec` | **`46 / 50` (92.0%)** | Universal baseline across AI (`10/10`) and Big Tech (`10/10`) |
-| **`SecP256r1MLKEM768`** | `0x11eb` | **`8 / 50` (16.0%)** | `huggingface.co`, `binance.com`, `hyperliquid.xyz`, `uniswap.org`, `aws.amazon.com`, `microsoft.com` (**preferred!**), `slack.com`, `upbit.com` |
-| **`SecP384r1MLKEM1024`** (CNSA 2.0) | `0x11ed` | **`1 / 50` (2.0%)** | `binance.com` only |
-| **Pure `MLKEM1024`** | `0x0202` | **`3 / 50` (6.0%)** | `google.com`, `cloud.google.com`, `deepmind.google` |
-| **Pure `MLKEM768`** | `0x0201` | **`0 / 50` (0.0%)** | None yet |
+Live interactive index: **[`https://pqc.r7ai.xyz/leaderboard`](https://pqc.r7ai.xyz/leaderboard)** · Reproducible JSON snapshot: **`curl -s https://pqc.r7ai.xyz/api/leaderboard`**
 
-> **Probe-Bug Correction (2026-12-24):** Earlier scans sent a synthetic all-zero `ML-KEM-768` `key_share`, triggering `fatal alert 47 (illegal_parameter)` on strict TLS stacks such as `microsoft.com`. Switching to RFC 8446 §4.2.8 empty-`client_shares` `HelloRetryRequest` probing (and independently confirming with OpenSSL 3.5.10) verified that `microsoft.com` supports **both** `X25519MLKEM768` (`0x11ec`) and `SecP256r1MLKEM768` (`0x11eb`), and **prefers `SecP256r1MLKEM768`** when offered all groups.
+### 5-Group NIST ML-KEM Matrix (`100 / 100` Reachable · `18` Multi-PQ Domains)
 
-## Sector Summary & 12-Day Diff (`2026-12-12` → `2026-12-24`)
+| TLS 1.3 Group | Codepoint | Supported | Negotiated Primary | Notable Findings |
+|---|---|---:|---:|---|
+| **`X25519MLKEM768`** (RFC 10024) | `0x11ec` | **`94 / 100` (94.0%)** | `93 / 100` | Universal PQC baseline across all 5 sectors (`20/20` AI Labs) |
+| **`SecP256r1MLKEM768`** | `0x11eb` | **`14 / 100` (14.0%)** | `1 / 100` | `microsoft.com` (**prefers `0x11eb` primary**), `aws.amazon.com`, `binance.com`, `huggingface.co`, `deepseek.com`, `figma.com`, `okta.com`, `datadoghq.com`, `proton.me`, `okx.com`, `uniswap.org`, `infura.io`, `robinhood.com`, `slack.com` |
+| **Pure `MLKEM1024`** | `0x0202` | **`4 / 100` (4.0%)** | `0 / 100` | All 4 Google properties: `gemini.google.com`, `cloud.google.com`, `google.com`, `youtube.com` |
+| **`SecP384r1MLKEM1024`** (NSA CNSA 2.0) | `0x11ed` | **`1 / 100` (1.0%)** | `0 / 100` | **`binance.com` only** (lone 3-group ML-KEM domain) |
+| **Pure `MLKEM768`** | `0x0201` | **`0 / 100` (0.0%)** | `0 / 100` | None yet |
 
-| Category | PQC Ready | Remaining Zero-PQC Holdouts |
+> **Why Empty-`key_share` Probing Matters:** Earlier naive scanners sent a synthetic all-zero `ML-KEM-768` `key_share`, triggering `fatal alert 47 (illegal_parameter)` on strict TLS stacks such as `microsoft.com`. Using RFC 8446 §4.2.8 empty-`client_shares` `HelloRetryRequest` probing (independently confirmed with OpenSSL 3.5.10) verifies that `microsoft.com` supports **both** `X25519MLKEM768` (`0x11ec`) and `SecP256r1MLKEM768` (`0x11eb`), and **prefers `SecP256r1MLKEM768`** when offered all groups.
+
+### Sector Breakdown & Remaining Classical Holdouts (`6 / 100`)
+
+| Sector | PQC Ready | Remaining Classical Holdouts |
 |---|---:|---|
-| **AI Frontier** | **`10 / 10` (100%)** | — |
-| **Big Tech & Social** | **`10 / 10` (100%)** | — (`slack.com` upgraded; `microsoft.com` corrected via RFC 8446 HRR fix) |
-| **Crypto & Prediction Markets** | **`9 / 10` (90%)** | `okx.com` |
-| **Cloud & Dev Infra** | **`9 / 10` (90%)** | `github.com` (**protocol inversion**: SSH `:22` PQC, HTTPS `:443` `X25519`) · `stripe.com` upgraded |
-| **Finance & Korea Local** | **`8 / 10` (80%)** | `toss.im`, `samsung.com` |
+| **AI Labs & Models** | **`20 / 20` (100.0%)** | — (`openai.com`, `anthropic.com`, `gemini.google.com`, `deepseek.com`, `mistral.ai`, `x.ai` & peers all pass) |
+| **Cloud, CDN & Security** | **`19 / 20` (95.0%)** | `hetzner.com` (TLS 1.3 `X25519`) |
+| **Crypto, Chains & Fintech** | **`19 / 20` (95.0%)** | `horizon.stellar.org` (**lone TLS 1.2 `ECDH` domain**; `stellar.org` passes `0x11ec`) |
+| **Developer & Package Infra** | **`18 / 20` (90.0%)** | `github.com`, `api.github.com` (TLS 1.3 `X25519`; `gitlab.com`, `bitbucket.org`, `pypi.org`, `registry.npmjs.org`, `crates.io` & `hub.docker.com` all pass) |
+| **Big Tech & Web Platforms** | **`18 / 20` (90.0%)** | `amazon.com` (`aws.amazon.com` passes `0x11ec`+`0x11eb`), `netflix.com` (both TLS 1.3 `X25519`) |
 
 ## Zero-Dependency CLI Usage
 
