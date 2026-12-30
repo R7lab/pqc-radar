@@ -187,8 +187,14 @@ class PqcServerTests(unittest.TestCase):
                 with urllib.request.urlopen(f"{base}/badge/example.com.svg", timeout=5) as r:
                     self.assertEqual(r.status, 200)
                     self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "*")
+                    self.assertIn("image/svg+xml", r.headers.get("Content-Type", ""))
+                    self.assertIn("default-src 'none'", r.headers.get("Content-Security-Policy", ""))
+                    self.assertTrue(r.headers.get("ETag"))
+                    self.assertIn("max-age=3600", r.headers.get("Cache-Control", ""))
                     svg = r.read().decode()
-                    self.assertIn("X25519MLKEM768 READY", svg)
+                    self.assertIn('height="20"', svg)
+                    self.assertIn("ML-KEM-768", svg)
+                    self.assertIn("#16A34A", svg)
 
                 with urllib.request.urlopen(f"{base}/api/stats", timeout=5) as r:
                     self.assertEqual(r.status, 200)
@@ -813,6 +819,192 @@ class PqcServerTests(unittest.TestCase):
             finally:
                 srv2.shutdown()
                 srv2.server_close()
+
+
+    def test_shields_badge_rendering_and_label_sanitization(self):
+        # PQC-ready 768
+        svg_pqc, ok_pqc = pqc_server.render_shields_pqc_badge(
+            "cloudflare.com",
+            {"verdict": {"https_pqc_ready": True}, "https": {"raw_pqc_probe": {"selected_group": "X25519MLKEM768"}}},
+        )
+        self.assertTrue(ok_pqc)
+        self.assertIn('height="20"', svg_pqc)
+        self.assertIn("pqc tls", svg_pqc)
+        self.assertIn("ML-KEM-768", svg_pqc)
+        self.assertIn("#16A34A", svg_pqc)
+
+        # PQC-ready 1024
+        svg_1024, ok_1024 = pqc_server.render_shields_pqc_badge(
+            "binance.com",
+            {"verdict": {"https_pqc_ready": True}, "https": {"raw_pqc_probe": {"selected_group": "SecP384r1MLKEM1024"}}},
+        )
+        self.assertTrue(ok_1024)
+        self.assertIn("ML-KEM-1024", svg_1024)
+        self.assertIn("#16A34A", svg_1024)
+
+        # Classical TLS
+        svg_cls, ok_cls = pqc_server.render_shields_pqc_badge(
+            "github.com",
+            {"verdict": {"https_pqc_ready": False}, "https": {"protocol": "TLSv1.3", "raw_pqc_probe": {"selected_group": "X25519"}}},
+        )
+        self.assertTrue(ok_cls)
+        self.assertIn("classical", svg_cls)
+        self.assertIn("#D97706", svg_cls)
+
+        # Unreachable / probe error
+        svg_err, ok_err = pqc_server.render_shields_pqc_badge(
+            "dead.example.com",
+            {"verdict": {}, "https": {"error": "timeout"}},
+        )
+        self.assertFalse(ok_err)
+        self.assertIn("unknown", svg_err)
+        self.assertIn("#64748B", svg_err)
+
+        # Custom label sanitization & XML escaping (XSS safe)
+        svg_xss, _ = pqc_server.render_shields_pqc_badge(
+            'a<b&c".com',
+            {"verdict": {}, "https": {"error": "timeout"}},
+            label="<script>alert(1)</script> very-long-label-text",
+        )
+        self.assertNotIn("<script>", svg_xss)
+        self.assertNotIn("alert(1)</script>", svg_xss)
+        self.assertIn("a&lt;b&amp;c&quot;.com", svg_xss)
+        self.assertEqual(pqc_server.sanitize_badge_label("  my-pqc  check  "), "my-pqc check")
+        self.assertLessEqual(len(pqc_server.sanitize_badge_label("a" * 50)), 20)
+        self.assertEqual(pqc_server.sanitize_badge_label("<<<>>>"), "pqc tls")
+
+    def test_badge_http_ssrf_cache_etag_rate_limit_and_widget(self):
+        os.environ["PQC_QUIET"] = "1"
+        calls: list[str] = []
+
+        def _mock_probe(host, tls_port=443, ssh_port=22, timeout=3.5):
+            calls.append(host)
+            if host == "classical.example.com":
+                return {
+                    "host": host,
+                    "verdict": {"https_pqc_ready": False},
+                    "https": {"protocol": "TLSv1.3", "raw_pqc_probe": {"selected_group": "X25519"}},
+                }
+            if host == "broken.example.com":
+                raise OSError("connection refused")
+            return {
+                "host": host,
+                "verdict": {"https_pqc_ready": True},
+                "https": {"protocol": "TLSv1.3", "raw_pqc_probe": {"selected_group": "X25519MLKEM768"}},
+            }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            web_index = tmp_path / "index.html"
+            web_index.write_text("<html><body>PQC-Radar</body></html>", encoding="utf-8")
+            census_path = tmp_path / "census.json"
+            census_path.write_text(json.dumps({"overall": {}, "hosts": []}), encoding="utf-8")
+            db_path = tmp_path / "telemetry.db"
+
+            srv = pqc_server.create_server(
+                host="127.0.0.1",
+                port=0,
+                web_index=web_index,
+                census_path=census_path,
+                telemetry_db=db_path,
+                prober=_mock_probe,
+                resolver=_fake_public_resolver,
+            )
+            port = srv.server_address[1]
+            t = threading.Thread(target=srv.serve_forever, daemon=True)
+            t.start()
+            try:
+                base = f"http://127.0.0.1:{port}"
+
+                # /badge widget page
+                with urllib.request.urlopen(f"{base}/badge", timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    self.assertIn("text/html", r.headers.get("Content-Type", ""))
+                    html = r.read().decode("utf-8")
+                    self.assertIn("https://pqc.r7ai.xyz/badge/cloudflare.com.svg", html)
+
+                # SSRF rejections MUST return 400 JSON
+                for bad_path in (
+                    "/badge/127.0.0.1.svg",
+                    "/badge/localhost.svg",
+                    "/badge/169.254.169.254.svg",
+                    "/badge/10.0.0.1.svg",
+                    "/badge/evil.com:8080.svg",
+                    "/badge/foo/bar.svg",
+                    "/badge/::1.svg",
+                    "/badge/db.internal.svg",
+                    "/badge/printer.local.svg",
+                    "/badge?host=127.0.0.1",
+                ):
+                    with self.assertRaises(urllib.error.HTTPError, msg=f"Expected 400 for {bad_path}") as ctx:
+                        urllib.request.urlopen(f"{base}{bad_path}", timeout=5)
+                    self.assertEqual(ctx.exception.code, 400, msg=bad_path)
+                    self.assertIn("application/json", ctx.exception.headers.get("Content-Type", ""))
+                    self.assertEqual(ctx.exception.headers.get("X-Content-Type-Options"), "nosniff")
+
+                # Cache hit & ETag -> 304
+                with urllib.request.urlopen(f"{base}/badge/pqc.example.com.svg", timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    etag = r.headers.get("ETag")
+                    self.assertTrue(etag)
+                    self.assertIn("default-src 'none'", r.headers.get("Content-Security-Policy", ""))
+                    self.assertEqual(r.headers.get("X-Content-Type-Options"), "nosniff")
+                    self.assertIn("max-age=3600", r.headers.get("Cache-Control", ""))
+                    body1 = r.read().decode("utf-8")
+                    self.assertIn("ML-KEM-768", body1)
+
+                # Second request hits cache (no extra probe call)
+                with urllib.request.urlopen(f"{base}/badge/pqc.example.com.svg", timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                self.assertEqual(calls.count("pqc.example.com"), 1)
+
+                # Conditional GET returns 304
+                req_304 = urllib.request.Request(
+                    f"{base}/badge/pqc.example.com.svg",
+                    headers={"If-None-Match": etag},
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx304:
+                    urllib.request.urlopen(req_304, timeout=5)
+                self.assertEqual(ctx304.exception.code, 304)
+                self.assertEqual(ctx304.exception.headers.get("ETag"), etag)
+
+                # Query param form /badge?host=...&label=...
+                with urllib.request.urlopen(
+                    f"{base}/badge?host=classical.example.com&label=tls%20check",
+                    timeout=5,
+                ) as r:
+                    self.assertEqual(r.status, 200)
+                    body_cls = r.read().decode("utf-8")
+                    self.assertIn("tls check", body_cls)
+                    self.assertIn("classical", body_cls)
+                    self.assertIn("#D97706", body_cls)
+
+                # Probe error returns 200 slate unknown badge with 5m Cache-Control
+                with urllib.request.urlopen(f"{base}/badge/broken.example.com.svg", timeout=5) as r:
+                    self.assertEqual(r.status, 200)
+                    self.assertIn("max-age=300", r.headers.get("Cache-Control", ""))
+                    body_err = r.read().decode("utf-8")
+                    self.assertIn("unknown", body_err)
+                    self.assertIn("#64748B", body_err)
+
+                # Uncached rate limit enforcement via BadgeEngine directly
+                eng = pqc_server.BadgeEngine(
+                    prober=_mock_probe,
+                    probe_sem=threading.Semaphore(4),
+                    cached_rate_max=120,
+                    uncached_rate_max=2,
+                )
+                eng.get_probe("h1.example.com", "1.2.3.4")
+                eng.get_probe("h2.example.com", "1.2.3.4")
+                # Cached host still works even after uncached budget exhausted
+                _, from_cache, _ = eng.get_probe("h1.example.com", "1.2.3.4")
+                self.assertTrue(from_cache)
+                # 3rd uncached host from same IP is rejected
+                with self.assertRaises(RuntimeError):
+                    eng.get_probe("h3.example.com", "1.2.3.4")
+            finally:
+                srv.shutdown()
+                srv.server_close()
 
 
 if __name__ == "__main__":

@@ -68,6 +68,17 @@ LOCAL_HOSTNAME_RE = re.compile(
 IP_LITERAL_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
 BADGE_PATH_RE = re.compile(r"^/badge/([^/]+)\.svg$")
 SITE_PATH_RE = re.compile(r"^/site/([^/]+)/?$")
+PQC_GROUP_RE = re.compile(r"(?:MLKEM|ML-KEM|KYBER)", re.IGNORECASE)
+BADGE_LABEL_CLEAN_RE = re.compile(r"[^A-Za-z0-9 -]")
+
+BADGE_CACHE_MAX_ITEMS = 1000
+BADGE_OK_TTL_SECONDS = 3600.0
+BADGE_ERR_TTL_SECONDS = 300.0
+BADGE_CACHED_RATE_LIMIT_MAX = 120
+BADGE_UNCACHED_RATE_LIMIT_MAX = 12
+BADGE_RATE_LIMIT_WINDOW_S = 60.0
+BADGE_LABEL_MAX_LEN = 20
+BADGE_SVG_CSP = "default-src 'none'; style-src 'unsafe-inline'"
 
 PQ_GROUPS_SPEC: tuple[tuple[str, str, str, str], ...] = (
     (
@@ -468,8 +479,17 @@ def validate_public_hostname(
         s = s.split("/", 1)[0].strip().lower()
 
     s = s.rstrip(".")
-    if not s or s == "localhost" or s.endswith(".localhost") or s.endswith(".local"):
-        raise ValueError("Local hostnames are not allowed.")
+    if (
+        not s
+        or s == "localhost"
+        or s.endswith(".localhost")
+        or s.endswith(".local")
+        or s.endswith(".internal")
+        or s.endswith(".arpa")
+        or s.endswith(".home")
+        or s.endswith(".lan")
+    ):
+        raise ValueError("Local or internal hostnames are not allowed.")
     if IP_LITERAL_RE.match(s):
         raise ValueError("Raw IP literals are not allowed; provide a domain name.")
     try:
@@ -499,6 +519,25 @@ def validate_public_hostname(
 
 
 normalize_public_host = validate_public_hostname
+
+
+def validate_badge_hostname(
+    raw: str,
+    resolver: Callable[..., list[Any]] = socket.getaddrinfo,
+) -> str:
+    """Extra-strict hostname validator for public SVG badge routes (no URLs/paths/ports/IPs)."""
+    if not isinstance(raw, str):
+        raise ValueError("Hostname must be a string.")
+    s = raw.strip()
+    if not s or len(s) > 253:
+        raise ValueError("Hostname must be between 1 and 253 characters.")
+    if not s.isascii():
+        raise ValueError("Hostname must be pure ASCII.")
+    if "://" in s or any(ch in s for ch in ("/", "\\", ":", "?", "#", "@", "%", "[", "]", " ", "\t", "\r", "\n")):
+        raise ValueError("Provide a bare domain name without scheme, port, path, or query.")
+    if "." not in s.rstrip("."):
+        raise ValueError("Hostname must contain a dot (multi-label domain).")
+    return validate_public_hostname(s.lower(), resolver=resolver)
 
 
 def validate_local_hostname(
@@ -1759,6 +1798,383 @@ class TelemetryStore:
         }
 
 
+def sanitize_badge_label(raw: str | None) -> str:
+    """Sanitize optional badge left label to <=20 ASCII alnum/space/dash chars."""
+    if not raw or not isinstance(raw, str):
+        return "pqc tls"
+    cleaned = re.sub(r"\s+", " ", BADGE_LABEL_CLEAN_RE.sub("", raw)).strip()
+    cleaned = cleaned[:BADGE_LABEL_MAX_LEN].strip()
+    return cleaned or "pqc tls"
+
+
+def pqc_badge_verdict(result: dict[str, Any] | None) -> tuple[str, str, bool]:
+    """Map an audit_host_surface dict to (status_text, hex_color, is_ok_for_long_ttl).
+
+    Colors:
+      - PQC ready (ML-KEM / Kyber): emerald #16A34A
+      - Classical TLS (no PQC group): amber #D97706
+      - Probe error / unreachable: slate #64748B
+    """
+    if not isinstance(result, dict) or not result:
+        return ("unknown", "#64748B", False)
+
+    verdict = result.get("verdict") or {}
+    https = result.get("https") or {}
+    raw_probe = https.get("raw_pqc_probe") or {}
+    selected_group = str(raw_probe.get("selected_group") or "").strip()
+    https_error = https.get("error")
+    https_pqc = bool(verdict.get("https_pqc_ready"))
+
+    if selected_group and PQC_GROUP_RE.search(selected_group):
+        if "1024" in selected_group:
+            return ("ML-KEM-1024", "#16A34A", True)
+        if "KYBER" in selected_group.upper() and "ML" not in selected_group.upper():
+            return ("Kyber-768", "#16A34A", True)
+        return ("ML-KEM-768", "#16A34A", True)
+
+    if https_pqc and not https_error:
+        return ("ML-KEM-768", "#16A34A", True)
+
+    if https_error:
+        return ("unknown", "#64748B", False)
+
+    if selected_group or https.get("protocol") or ("https_pqc_ready" in verdict):
+        return ("classical", "#D97706", True)
+
+    return ("unknown", "#64748B", False)
+
+
+def _estimate_svg_text_px(text: str, font_size: float = 11.0) -> int:
+    """Measure approximate sans-serif pixel width (Verdana/DejaVu Sans/Helvetica) with zero deps."""
+    units = 0.0
+    for ch in text:
+        if ch in "ilIjt.,:;'|!":
+            units += 0.34
+        elif ch in "fr()[]- ":
+            units += 0.40
+        elif ch in "wmWM@":
+            units += 0.88
+        elif ch.isupper():
+            units += 0.68
+        elif ch.isdigit():
+            units += 0.60
+        else:
+            units += 0.56
+    return max(10, int(round(units * font_size)))
+
+
+def render_shields_pqc_badge(
+    host: str,
+    result: dict[str, Any] | None,
+    *,
+    label: str | None = None,
+) -> tuple[str, bool]:
+    """Render a crisp shields.io-style flat SVG badge (height=20, XML-escaped, zero external deps)."""
+    left_text = sanitize_badge_label(label)
+    right_text, color, is_ok = pqc_badge_verdict(result)
+
+    esc_left = saxutils.escape(left_text, {'"': "&quot;", "'": "&apos;"})
+    esc_right = saxutils.escape(right_text, {'"': "&quot;", "'": "&apos;"})
+    safe_aria_host = saxutils.escape(str(host)[:253], {'"': "&quot;", "'": "&apos;"})
+    esc_color = saxutils.escape(color, {'"': "&quot;", "'": "&apos;"})
+
+    left_w = _estimate_svg_text_px(left_text, 11.0) + 14
+    right_w = _estimate_svg_text_px(right_text, 11.0) + 14
+    total_w = left_w + right_w
+
+    left_x10 = int(round((left_w / 2.0) * 10))
+    right_x10 = int(round((left_w + (right_w / 2.0)) * 10))
+    left_tl10 = _estimate_svg_text_px(left_text, 11.0) * 10
+    right_tl10 = _estimate_svg_text_px(right_text, 11.0) * 10
+
+    aria = f"{esc_left} ({safe_aria_host}): {esc_right}" if safe_aria_host else f"{esc_left}: {esc_right}"
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{total_w}" height="20" '
+        f'role="img" aria-label="{aria}">'
+        f'<title>{aria}</title>'
+        f'<linearGradient id="s" x2="0" y2="100%">'
+        f'<stop offset="0" stop-color="#bbb" stop-opacity=".1"/>'
+        f'<stop offset="1" stop-opacity=".1"/>'
+        f'</linearGradient>'
+        f'<clipPath id="r"><rect width="{total_w}" height="20" rx="3" fill="#fff"/></clipPath>'
+        f'<g clip-path="url(#r)">'
+        f'<rect width="{left_w}" height="20" fill="#334155"/>'
+        f'<rect x="{left_w}" width="{right_w}" height="20" fill="{esc_color}"/>'
+        f'<rect width="{total_w}" height="20" fill="url(#s)"/>'
+        f'</g>'
+        f'<g fill="#fff" text-anchor="middle" '
+        f'font-family="Verdana,Geneva,DejaVu Sans,Helvetica,sans-serif" '
+        f'text-rendering="geometricPrecision" font-size="110">'
+        f'<text aria-hidden="true" x="{left_x10}" y="150" fill="#010101" fill-opacity=".3" '
+        f'transform="scale(.1)" textLength="{left_tl10}">{esc_left}</text>'
+        f'<text x="{left_x10}" y="140" transform="scale(.1)" fill="#fff" '
+        f'textLength="{left_tl10}">{esc_left}</text>'
+        f'<text aria-hidden="true" x="{right_x10}" y="150" fill="#010101" fill-opacity=".3" '
+        f'transform="scale(.1)" textLength="{right_tl10}">{esc_right}</text>'
+        f'<text x="{right_x10}" y="140" transform="scale(.1)" fill="#fff" '
+        f'textLength="{right_tl10}">{esc_right}</text>'
+        f'</g>'
+        f'</svg>'
+    )
+    return svg, is_ok
+
+
+def render_badge_widget_html() -> str:
+    """Render a minimal, fast copy-paste widget page for /badge."""
+    return """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Live Post-Quantum TLS SVG Badge — PQC-Radar</title>
+<meta name="description" content="Embed a live, SSRF-safe Post-Quantum TLS 1.3 (ML-KEM) status badge in any GitHub README or docs site." />
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0; padding: 32px 20px; background: #0b0e14; color: #e6edf3;
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  .nav { font-size: 13px; color: #94a3b8; margin-bottom: 18px; }
+  .nav a { color: #38bdf8; text-decoration: none; }
+  h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: -0.02em; }
+  p.sub { color: #94a3b8; margin: 0 0 24px; font-size: 15px; }
+  .card {
+    background: #111827; border: 1px solid #1f2937; border-radius: 10px;
+    padding: 20px; margin-bottom: 18px;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  input {
+    background: #0b0e14; color: #f8fafc; border: 1px solid #334155; border-radius: 6px;
+    padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px;
+    outline: none;
+  }
+  input:focus { border-color: #38bdf8; }
+  .grow { flex: 1 1 260px; }
+  .lbl-in { flex: 0 1 170px; }
+  button {
+    background: #16A34A; color: #fff; border: 0; border-radius: 6px; padding: 10px 16px;
+    font-weight: 600; font-size: 14px; cursor: pointer; align-self: flex-end;
+  }
+  button.sec { background: #1e293b; border: 1px solid #334155; }
+  button:hover { filter: brightness(1.08); }
+  .preview {
+    display: flex; align-items: center; gap: 12px; min-height: 36px;
+    margin-top: 16px; padding: 12px 14px; background: #0b0e14; border: 1px dashed #334155; border-radius: 6px;
+  }
+  pre {
+    background: #0b0e14; border: 1px solid #1f2937; border-radius: 6px; padding: 12px;
+    overflow-x: auto; font-size: 12.5px; color: #cbd5e1; margin: 8px 0 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .ex {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 10px 12px; background: #0b0e14; border: 1px solid #1f2937; border-radius: 6px;
+    text-decoration: none; color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
+  }
+  .ex:hover { border-color: #38bdf8; }
+  .hint { font-size: 12px; color: #64748b; margin-top: 10px; }
+  .err { color: #f87171; font-size: 13px; margin-top: 8px; min-height: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="nav"><a href="/">&larr; PQC-Radar Prober</a> &middot; <a href="/agentic/">Agentic Web</a> &middot; <a href="https://github.com/R7lab/pqc-radar">GitHub</a></div>
+  <h1>Live Post-Quantum TLS SVG Badge</h1>
+  <p class="sub">Drop a live TLS 1.3 ML-KEM handshake badge into any GitHub README. Zero dependencies, cached 1h, SSRF-safe.</p>
+
+  <div class="card">
+    <form id="f" class="row">
+      <div class="grow">
+        <label for="host">Domain</label>
+        <input id="host" type="text" value="cloudflare.com" placeholder="example.com" spellcheck="false" autocomplete="off" />
+      </div>
+      <div class="lbl-in">
+        <label for="lbl">Label (optional)</label>
+        <input id="lbl" type="text" maxlength="20" value="pqc tls" placeholder="pqc tls" spellcheck="false" autocomplete="off" />
+      </div>
+      <button type="submit">Preview</button>
+    </form>
+    <div id="err" class="err"></div>
+
+    <div class="preview">
+      <img id="img" src="/badge/cloudflare.com.svg" alt="Live PQC TLS badge" height="20" />
+      <a id="reportLink" href="/site/cloudflare.com" style="color:#38bdf8;font-size:12.5px;text-decoration:none;margin-left:auto;">Full report &rarr;</a>
+    </div>
+
+    <div style="margin-top:16px;">
+      <div class="row" style="justify-content:space-between;align-items:center;">
+        <label style="margin:0;">Markdown (GitHub README)</label>
+        <button type="button" id="copyMd" style="padding:6px 12px;font-size:12.5px;">Copy Markdown</button>
+      </div>
+      <pre id="md">[![PQC TLS](https://pqc.r7ai.xyz/badge/cloudflare.com.svg)](https://pqc.r7ai.xyz/badge)</pre>
+    </div>
+
+    <div style="margin-top:14px;">
+      <div class="row" style="justify-content:space-between;align-items:center;">
+        <label style="margin:0;">Direct SVG URL</label>
+        <button type="button" class="sec" id="copyUrl" style="padding:6px 12px;font-size:12.5px;">Copy URL</button>
+      </div>
+      <pre id="svgUrl">https://pqc.r7ai.xyz/badge/cloudflare.com.svg</pre>
+    </div>
+    <p class="hint">Legend: <strong style="color:#16A34A;">ML-KEM-768 / ML-KEM-1024</strong> (PQC hybrid active) &middot; <strong style="color:#D97706;">classical</strong> (X25519 / P-256 only) &middot; <strong style="color:#94a3b8;">unknown</strong> (probe error / unreachable).</p>
+  </div>
+
+  <div class="card">
+    <label style="margin-bottom:10px;">Live Examples</label>
+    <div class="examples">
+      <a class="ex" href="/site/cloudflare.com"><span>cloudflare.com</span><img src="/badge/cloudflare.com.svg" alt="cloudflare.com PQC badge" height="20" /></a>
+      <a class="ex" href="/site/r7ai.xyz"><span>r7ai.xyz</span><img src="/badge/r7ai.xyz.svg" alt="r7ai.xyz PQC badge" height="20" /></a>
+      <a class="ex" href="/site/stellar.org"><span>stellar.org</span><img src="/badge/stellar.org.svg" alt="stellar.org PQC badge" height="20" /></a>
+      <a class="ex" href="/site/github.com"><span>github.com</span><img src="/badge/github.com.svg" alt="github.com PQC badge" height="20" /></a>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const hostEl = document.getElementById("host");
+  const lblEl = document.getElementById("lbl");
+  const imgEl = document.getElementById("img");
+  const mdEl = document.getElementById("md");
+  const urlEl = document.getElementById("svgUrl");
+  const reportEl = document.getElementById("reportLink");
+  const errEl = document.getElementById("err");
+
+  function update() {
+    const raw = (hostEl.value || "").trim().toLowerCase().replace(/\\.$/, "");
+    if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(raw)) {
+      errEl.textContent = "Enter a valid public domain name (e.g. cloudflare.com).";
+      return;
+    }
+    errEl.textContent = "";
+    const lbl = (lblEl.value || "").replace(/[^A-Za-z0-9 -]/g, "").replace(/\\s+/g, " ").trim().slice(0, 20);
+    const qs = lbl && lbl.toLowerCase() !== "pqc tls" ? "?label=" + encodeURIComponent(lbl) : "";
+    const rel = "/badge/" + encodeURIComponent(raw) + ".svg" + qs;
+    const abs = "https://pqc.r7ai.xyz" + rel;
+    imgEl.src = rel;
+    urlEl.textContent = abs;
+    mdEl.textContent = "[![PQC TLS](" + abs + ")](https://pqc.r7ai.xyz/badge)";
+    reportEl.href = "/site/" + encodeURIComponent(raw);
+  }
+
+  document.getElementById("f").addEventListener("submit", (e) => { e.preventDefault(); update(); });
+  function bindCopy(btnId, srcEl, label) {
+    const btn = document.getElementById(btnId);
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(srcEl.textContent);
+        btn.textContent = "Copied!";
+        fetch("/api/telemetry", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({event_type: "badge_copy", host: hostEl.value.trim().toLowerCase()})
+        }).catch(() => {});
+        setTimeout(() => { btn.textContent = label; }, 1400);
+      } catch (_) {}
+    });
+  }
+  bindCopy("copyMd", mdEl, "Copy Markdown");
+  bindCopy("copyUrl", urlEl, "Copy URL");
+})();
+</script>
+</body>
+</html>
+"""
+
+
+class BadgeEngine:
+    """Bounded LRU/TTL cache, single-flight coalescer, and dual rate limiter for /badge SVG probes."""
+
+    def __init__(
+        self,
+        *,
+        prober: Callable[..., dict[str, Any]],
+        probe_sem: threading.Semaphore,
+        ok_ttl_seconds: float = BADGE_OK_TTL_SECONDS,
+        err_ttl_seconds: float = BADGE_ERR_TTL_SECONDS,
+        max_items: int = BADGE_CACHE_MAX_ITEMS,
+        cached_rate_max: int = BADGE_CACHED_RATE_LIMIT_MAX,
+        uncached_rate_max: int = BADGE_UNCACHED_RATE_LIMIT_MAX,
+        rate_window_s: float = BADGE_RATE_LIMIT_WINDOW_S,
+    ) -> None:
+        self._prober = prober
+        self._probe_sem = probe_sem
+        self._ok_ttl = ok_ttl_seconds
+        self._err_ttl = err_ttl_seconds
+        self.cache = TTLCache(ttl_seconds=ok_ttl_seconds, max_items=max_items)
+        self.cached_limiter = RateLimiter(max_requests=cached_rate_max, window_seconds=rate_window_s)
+        self.uncached_limiter = RateLimiter(max_requests=uncached_rate_max, window_seconds=rate_window_s)
+        self._inflight_lock = threading.Lock()
+        self._inflight: dict[str, threading.Event] = {}
+
+    def get_probe(self, clean_host: str, client_ip: str) -> tuple[dict[str, Any], bool, bool]:
+        """Return (result, from_cache, is_ok). Raises RuntimeError('RATE_LIMITED') on limit hit."""
+        if not self.cached_limiter.allow(client_ip):
+            raise RuntimeError("RATE_LIMITED")
+
+        cached = self.cache.get(clean_host)
+        if cached is not None:
+            _, _, is_ok = pqc_badge_verdict(cached)
+            return cached, True, is_ok
+
+        wait_ev: threading.Event | None = None
+        own_ev: threading.Event | None = None
+        with self._inflight_lock:
+            cached = self.cache.get(clean_host)
+            if cached is not None:
+                _, _, is_ok = pqc_badge_verdict(cached)
+                return cached, True, is_ok
+            existing = self._inflight.get(clean_host)
+            if existing is not None:
+                wait_ev = existing
+            else:
+                if not self.uncached_limiter.allow(client_ip):
+                    raise RuntimeError("RATE_LIMITED")
+                own_ev = threading.Event()
+                self._inflight[clean_host] = own_ev
+
+        if wait_ev is not None:
+            wait_ev.wait(timeout=15.0)
+            cached = self.cache.get(clean_host)
+            if cached is not None:
+                _, _, is_ok = pqc_badge_verdict(cached)
+                return cached, True, is_ok
+            if not self.uncached_limiter.allow(client_ip):
+                raise RuntimeError("RATE_LIMITED")
+            return self._execute_and_store(clean_host), False, self._is_ok(self.cache.get(clean_host))
+
+        assert own_ev is not None
+        try:
+            res = self._execute_and_store(clean_host)
+            _, _, is_ok = pqc_badge_verdict(res)
+            return res, False, is_ok
+        finally:
+            with self._inflight_lock:
+                if self._inflight.get(clean_host) is own_ev:
+                    del self._inflight[clean_host]
+                own_ev.set()
+
+    def _is_ok(self, res: dict[str, Any] | None) -> bool:
+        _, _, is_ok = pqc_badge_verdict(res)
+        return is_ok
+
+    def _execute_and_store(self, clean_host: str) -> dict[str, Any]:
+        try:
+            with self._probe_sem:
+                res = self._prober(clean_host, 443, 22, 3.5)
+            res = dict(res) if isinstance(res, dict) else {"verdict": {}, "https": {"error": "invalid_probe"}}
+        except Exception:  # noqa: BLE001
+            res = {"verdict": {}, "https": {"error": "probe_error"}}
+        res["probed_at"] = utc_iso()
+        _, _, is_ok = pqc_badge_verdict(res)
+        ttl = self._ok_ttl if is_ok else self._err_ttl
+        self.cache.set(clean_host, res, ttl_seconds=ttl)
+        return res
+
+
 def badge_label_and_color(result: dict[str, Any]) -> tuple[str, str]:
     """Map an audit_host_surface verdict dict to (status_text, hex_color)."""
     verdict = result.get("verdict") or {}
@@ -2830,7 +3246,7 @@ def render_site_report_html(
           <button type="button" class="btn btn-secondary btn-sm" id="copyBadgeBtn">Copy Markdown Badge</button>
         </div>
         <div class="badge-row">
-          <img src="{esc(badge_rel)}" alt="PQC status badge for {esc(host)}" height="24" />
+          <img src="{esc(badge_rel)}" alt="PQC status badge for {esc(host)}" height="20" />
         </div>
         <pre class="code-box" id="badgeSnippet">{esc(md_badge)}</pre>
       </section>
@@ -3870,6 +4286,9 @@ def create_server(
     census_captured_at = runtime.census_captured_at
     census_baseline_date = runtime.census_baseline_date
 
+    badge_engine = BadgeEngine(prober=prober, probe_sem=runtime.probe_sem)
+    badge_widget_bytes = render_badge_widget_html().encode("utf-8")
+
     sitemap_lastmod = str(census_captured_at)[:10] if census_captured_at else utc_day()
     sitemap_xml_bytes = build_sitemap_xml(census_hosts_ordered, lastmod=sitemap_lastmod)
     mcp_discovery_payload = build_mcp_discovery_payload(rate_limit_per_hour=mcp_rate_limit_max_req)
@@ -4460,6 +4879,60 @@ def create_server(
                 bypass_probe_limiter=False,
             )
 
+        def _serve_badge_svg(self, raw_host: str, qs: dict[str, list[str]], client_ip: str, referer: str | None) -> None:
+            try:
+                clean_host = validate_badge_hostname(unquote(raw_host), resolver=resolver)
+            except ValueError as exc:
+                self._send_json(
+                    HTTPStatus.BAD_REQUEST,
+                    {"error": str(exc)},
+                    cache_control="no-store",
+                )
+                return
+
+            raw_label = (qs.get("label") or [None])[0]
+            try:
+                result, _from_cache, is_ok = badge_engine.get_probe(clean_host, client_ip)
+            except RuntimeError:
+                self._send_json(
+                    HTTPStatus.TOO_MANY_REQUESTS,
+                    {"error": "Rate limit exceeded for badge requests."},
+                    cache_control="no-store",
+                )
+                return
+
+            svg, is_ok = render_shields_pqc_badge(clean_host, result, label=raw_label)
+            svg_bytes = svg.encode("utf-8")
+            etag = f'"{hashlib.sha256(svg_bytes).hexdigest()[:16]}"'
+            max_age = int(BADGE_OK_TTL_SECONDS) if is_ok else int(BADGE_ERR_TTL_SECONDS)
+            swr = 86400 if is_ok else 3600
+            extra_headers = {
+                "Cache-Control": f"public, max-age={max_age}, stale-while-revalidate={swr}",
+                "ETag": etag,
+                "Content-Security-Policy": BADGE_SVG_CSP,
+            }
+
+            if_none_match = (self.headers.get("If-None-Match") or "").strip()
+            if if_none_match and (
+                if_none_match == "*"
+                or any(tag.strip() == etag or tag.strip() == f"W/{etag}" for tag in if_none_match.split(","))
+            ):
+                self._send_bytes(
+                    HTTPStatus.NOT_MODIFIED,
+                    b"",
+                    "image/svg+xml; charset=utf-8",
+                    extra_headers=extra_headers,
+                )
+                return
+
+            telemetry.record(client_ip, "badge", host=clean_host, referrer=referer)
+            self._send_bytes(
+                HTTPStatus.OK,
+                svg_bytes,
+                "image/svg+xml; charset=utf-8",
+                extra_headers=extra_headers,
+            )
+
         def do_GET(self) -> None:  # noqa: N802
             parsed = urlparse(self.path)
             path = parsed.path
@@ -4791,46 +5264,30 @@ def create_server(
                 self._send_json(HTTPStatus.OK, out, cache_control="public, max-age=300")
                 return
 
-            badge_match = BADGE_PATH_RE.match(path)
-            if badge_match:
-                raw_host = badge_match.group(1)
-                try:
-                    clean_host = validate_public_hostname(raw_host, resolver=resolver)
-                except ValueError:
-                    svg = render_svg_badge("invalid", {"verdict": {}, "https": {"error": "invalid"}})
-                    self._send_bytes(
-                        HTTPStatus.BAD_REQUEST,
-                        svg.encode("utf-8"),
-                        "image/svg+xml; charset=utf-8",
-                        extra_headers={"Cache-Control": "no-store"},
-                    )
+            if path in ("/badge", "/badge/"):
+                host_param = (qs.get("host") or [None])[0]
+                if host_param is not None:
+                    self._serve_badge_svg(host_param, qs, client_ip, referer)
                     return
-                try:
-                    cached = cache.get(clean_host)
-                    want_fresh = (qs.get("fresh") or ["0"])[0] == "1"
-                    if cached is not None:
-                        result = cached
-                    elif not want_fresh and clean_host in census_hosts:
-                        result = census_hosts[clean_host]
-                    else:
-                        result, _ = self._probe_with_cache(clean_host, client_ip)
-                except RuntimeError:
-                    self._send_bytes(
-                        HTTPStatus.TOO_MANY_REQUESTS,
-                        b"Rate limited",
-                        "text/plain; charset=utf-8",
-                    )
-                    return
-                except Exception:  # noqa: BLE001
-                    result = {"verdict": {}, "https": {"error": "probe_error"}}
-
-                telemetry.record(client_ip, "badge", host=clean_host, referrer=referer)
-                svg = render_svg_badge(clean_host, result)
                 self._send_bytes(
                     HTTPStatus.OK,
-                    svg.encode("utf-8"),
-                    "image/svg+xml; charset=utf-8",
-                    extra_headers={"Cache-Control": "public, max-age=600"},
+                    badge_widget_bytes,
+                    "text/html; charset=utf-8",
+                    cors=False,
+                    extra_headers={"Cache-Control": "public, max-age=300"},
+                )
+                return
+
+            badge_match = BADGE_PATH_RE.match(path)
+            if badge_match:
+                self._serve_badge_svg(badge_match.group(1), qs, client_ip, referer)
+                return
+
+            if path.startswith("/badge/"):
+                self._send_json(
+                    HTTPStatus.BAD_REQUEST,
+                    {"error": "Invalid badge path. Use /badge/<domain>.svg"},
+                    cache_control="no-store",
                 )
                 return
 
