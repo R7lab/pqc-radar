@@ -12,7 +12,7 @@
 
 - **Live 2027 Top-100 Index**: [https://pqc.r7ai.xyz/leaderboard](https://pqc.r7ai.xyz/leaderboard) · **JSON API**: [`/api/leaderboard`](https://pqc.r7ai.xyz/api/leaderboard)
 - **Live Domain Prober & Badges**: [https://pqc.r7ai.xyz](https://pqc.r7ai.xyz) *(GitHub Pages mirror: [r7lab.github.io/pqc-radar](https://r7lab.github.io/pqc-radar/))*
-- **Need Bulk API Scans?**: Grab an instant  key with **500 free trial credits** at [**r7ai.xyz/mcp/credits**](https://r7ai.xyz/mcp/credits) ( calls via Base/Solana USDC, zero signup/KYC) · Custom feeds: [r7ai.xyz/mcp/wholesale](https://r7ai.xyz/mcp/wholesale).
+- **Need Bulk API Scans?**: Grab an instant `r7k_` key with **500 free trial credits** at [**r7ai.xyz/mcp/credits**](https://r7ai.xyz/mcp/credits) (`$10 = 25,000` calls via Base/Solana USDC, zero signup/KYC) · Custom feeds: [r7ai.xyz/mcp/wholesale](https://r7ai.xyz/mcp/wholesale).
 - **Zero Dependencies**: pure Python 3.12 stdlib RFC 8446 §4.2.8 empty-`key_share` TLS 1.3 `HelloRetryRequest` 5-group prober + SSH-2 `KEXINIT` wire prober (`100/100` reachable, `66.5 ms` median RTT, `18.6 s` full sweep).
 - **Honest Limits**: Measures public TLS 1.3 key-exchange groups, leaf certificate algorithm, and SSH `:22` `KEXINIT` only; internal endpoints, private repos, and future WebPKI post-quantum certificates/signatures are outside what an external wire scan can observe.
 
