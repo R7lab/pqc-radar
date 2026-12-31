@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-30T01:04:56Z",
+  "captured_at": "2026-12-31T01:01:39Z",
   "baseline_date": "2026-12-12T20:22:57Z",
   "total_hosts": 50,
   "overall": {
@@ -323,8 +323,8 @@
           "pubkey_bits": 2048,
           "curve": null,
           "sig_alg": "sha256WithRSAEncryption",
-          "not_before": "Dec  4 14:45:29 2026 GMT",
-          "not_after": "Jan 18 15:35:20 2027 GMT",
+          "not_before": "Dec 30 23:18:23 2026 GMT",
+          "not_after": "Feb 14 00:05:32 2027 GMT",
           "validity_days": 45.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
@@ -531,9 +531,9 @@
           "pubkey_bits": 256,
           "curve": "prime256v1",
           "sig_alg": "ecdsa-with-SHA384",
-          "not_before": "Dec 29 05:12:24 2026 GMT",
-          "not_after": "Feb 27 04:07:21 2027 GMT",
-          "validity_days": 60.0,
+          "not_before": "Dec 30 21:54:51 2026 GMT",
+          "not_after": "Mar 30 22:54:47 2027 GMT",
+          "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
         "method": "raw_tls13_plus_openssl",
@@ -740,9 +740,9 @@
           "pubkey_alg": "id-ecPublicKey",
           "pubkey_bits": 256,
           "curve": "prime256v1",
-          "sig_alg": "ecdsa-with-SHA256",
-          "not_before": "Nov 19 02:13:20 2026 GMT",
-          "not_after": "Feb 17 03:13:05 2027 GMT",
+          "sig_alg": "ecdsa-with-SHA384",
+          "not_before": "Dec 30 06:24:43 2026 GMT",
+          "not_after": "Mar 30 07:03:01 2027 GMT",
           "validity_days": 90.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
@@ -1986,8 +1986,8 @@
           "pubkey_bits": 2048,
           "curve": null,
           "sig_alg": "sha256WithRSAEncryption",
-          "not_before": "Oct  8 00:00:00 2026 GMT",
-          "not_after": "Jan  6 23:59:59 2027 GMT",
+          "not_before": "Oct  9 00:00:00 2026 GMT",
+          "not_after": "Jan  7 23:59:59 2027 GMT",
           "validity_days": 91.0,
           "pki_agility": "HIGH_AUTOMATED_<=90D"
         },
